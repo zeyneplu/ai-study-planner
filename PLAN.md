@@ -27,7 +27,7 @@ pushed to `build`.
 - [x] 6. Quiz generation: multiple-choice questions per topic at a requested difficulty (1-5).
 - [x] 7. Adaptive difficulty engine: pure-logic module that raises/lowers difficulty per
       topic from the answer history and picks the next topic to quiz.
-- [ ] 8. Streamlit UI, part 1: upload files, show parsed course and study plan.
+- [x] 8. Streamlit UI, part 1: upload files, show parsed course and study plan.
 - [ ] 9. Streamlit UI, part 2: adaptive quiz flow with per-topic progress.
 - [ ] 10. Persistence and export: save/load progress as JSON; export the plan as Markdown.
 - [ ] 11. Polish: sample syllabus for a no-key demo, GitHub Actions CI running the tests,
@@ -106,6 +106,19 @@ pushed to `build`.
   order), then the weakest topic (lowest level, then lowest accuracy over the last six
   answers), ties to the topic quizzed least recently. The caller decides which topics
   are eligible (e.g. only those already studied in the plan).
+- **UI, part 1** (step 8): `app.py` is a thin Streamlit page; logic it needs lives in
+  `study_planner.app_logic` (no Streamlit import) so it is unit-tested. The page itself is
+  tested headlessly with `streamlit.testing.v1.AppTest`; live-mode tests replace
+  `app_logic.make_llm` with `MockLLM`, so no test calls the API.
+- **Mock mode is explicit**: without a key the page shows a warning banner, reads and
+  displays uploaded files, but offers no "parse" button: it cannot turn your files into a
+  course. A built-in demo course (`study_planner.demo`, a hand-written extraction of the
+  sample syllabus) can be loaded instead and is labelled as the demo wherever shown. This
+  pulls part of step 11 (no-key demo) forward.
+- **Plan warnings are shown directly above the plan table**, including the early-exam
+  warning (step 5 limitation, still open for the owner).
+- **Uploads**: any file type can be chosen; unsupported ones get a clear error message
+  instead of being blocked silently by the file picker.
 - **Accuracy is unmeasured**: all parsing tests use hand-written model replies. How well
   the real model extracts real syllabi has not been measured (needs the API key).
 - **Test gate**: the Stop hook exits 0 immediately when `stop_hook_active` is true (no

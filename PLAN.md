@@ -25,7 +25,7 @@ pushed to `build`.
 - [x] 5. Study plan generator: turn a `Course` + student availability (hours/week,
       start date) into a dated schedule of study sessions.
 - [x] 6. Quiz generation: multiple-choice questions per topic at a requested difficulty (1-5).
-- [ ] 7. Adaptive difficulty engine: pure-logic module that raises/lowers difficulty per
+- [x] 7. Adaptive difficulty engine: pure-logic module that raises/lowers difficulty per
       topic from the answer history and picks the next topic to quiz.
 - [ ] 8. Streamlit UI, part 1: upload files, show parsed course and study plan.
 - [ ] 9. Streamlit UI, part 2: adaptive quiz flow with per-topic progress.
@@ -96,6 +96,16 @@ pushed to `build`.
 - **Difficulty calibration is unmeasured**: nothing yet checks that the live model's
   level-4 questions are harder than its level-2 ones; the adaptive engine (step 7)
   assumes they are. Open for the owner.
+- **Adaptive difficulty** (step 7): pure functions over the answer history, no stored
+  state. Per topic, a 2-up/1-down staircase: start at level 2, two correct in a row
+  move up, one wrong moves down, range 1-5. In a seeded simulation (400 answers per
+  simulated student, logistic answer model) accuracy settled at 0.69-0.71 for abilities
+  2.5-4.5 and the most frequent level tracked ability; a student weaker than level 1 sits
+  at the floor (0.56 at ability 1.5). Simulated students only, no real data.
+- **Next topic**: unquizzed topics first (in the order the caller gives, e.g. plan
+  order), then the weakest topic (lowest level, then lowest accuracy over the last six
+  answers), ties to the topic quizzed least recently. The caller decides which topics
+  are eligible (e.g. only those already studied in the plan).
 - **Accuracy is unmeasured**: all parsing tests use hand-written model replies. How well
   the real model extracts real syllabi has not been measured (needs the API key).
 - **Test gate**: the Stop hook exits 0 immediately when `stop_hook_active` is true (no

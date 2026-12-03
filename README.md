@@ -27,8 +27,11 @@ personalised study plan plus quizzes that adapt in difficulty as the student ans
 - Quiz generation (`study_planner.quiz.generate_questions`): asks the LLM for
   multiple-choice questions on a topic at difficulty 1-5 and validates them (4 distinct
   options, one correct answer, explanation). Tested with canned replies only; whether the
-  live model's difficulty levels match the labels has not been measured. Difficulty does
-  not adapt yet.
+  live model's difficulty levels match the labels has not been measured.
+- Adaptive difficulty (`study_planner.adaptive`): pure functions that set each topic's
+  quiz level (1-5) from the student's answers (two right in a row: harder; one wrong:
+  easier) and pick which topic to quiz next. Checked with unit tests and a simulation of
+  made-up students, not with real students. Not yet wired to quiz generation or a UI.
 - A status command that reports whether an API key is configured.
 - A small test suite.
 

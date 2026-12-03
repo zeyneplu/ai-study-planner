@@ -8,10 +8,16 @@ personalised study plan plus quizzes that adapt in difficulty as the student ans
 
 ## What works right now
 
+- A Streamlit page (`streamlit run app.py`): upload a syllabus and notes (.txt, .md,
+  .pdf), turn them into a course (topics, weights, dated exams; needs an API key and has
+  not yet been tried against the real API), set your weekly study
+  hours, and get a dated study plan with warnings where time runs short. Without an
+  `ANTHROPIC_API_KEY` the page says it is in mock mode: it shows the text of your files
+  but cannot parse them, and offers a clearly labelled built-in demo course instead.
+  Quizzes are not in the UI yet.
 - An installable Python package (`study_planner`) with environment-based configuration.
 - Text extraction from `.txt`, `.md` and `.pdf` files (`study_planner.ingest`). Scanned
-  PDFs without a text layer are not supported. This is a library function only; there is
-  no upload UI yet.
+  PDFs without a text layer are not supported.
 - An LLM layer (`study_planner.llm`): `get_llm()` returns a Claude client via the
   Anthropic SDK when `ANTHROPIC_API_KEY` is set, or a deterministic offline mock when it is
   not. It has not been run against the live API.
@@ -48,6 +54,7 @@ cp .env.example .env   # optional: add your ANTHROPIC_API_KEY
 ## Run
 
 ```bash
+streamlit run app.py      # opens the app in your browser
 python -m study_planner   # prints version, model and whether it is in mock or live mode
 pytest                    # run the tests
 ```
@@ -70,4 +77,4 @@ of the application.
 
 ## Stack
 
-Python and the Anthropic SDK (in use). A Streamlit UI is planned.
+Python, the Anthropic SDK and Streamlit.

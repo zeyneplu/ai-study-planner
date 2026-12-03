@@ -65,7 +65,7 @@ def test_demo_course_shows_course_plan_and_early_exam_warning(mock_mode):
     set_sample_availability(at)
     assert not at.exception
     assert "CS 201" in texts(at.subheader) + texts(at.markdown)
-    plan = at.dataframe[-1].value
+    plan = next(d.value for d in at.dataframe if "Date" in d.value.columns)
     assert len(plan) == 100 and set(plan.columns) >= {"Date", "Topic", "Hours"}
     assert "Trees and BSTs" in texts(at.warning) and "Midterm" in texts(at.warning)
 
@@ -105,3 +105,94 @@ def test_unsupported_upload_is_reported(mock_mode):
     at.file_uploader(key="uploads").upload("slides.docx", b"x", "application/octet-stream").run()
     assert not at.exception
     assert ".docx" in texts(at.error)
+
+
+# --- Step 9: quiz ------------------------------------------------------------------
+
+
+def start_quiz(at):
+    at.button(key="next_question").click().run()
+    assert not at.exception, at.exception
+    return at.session_state["quiz"].current
+
+
+def test_mock_quiz_is_labelled_as_hand_written_demo_content(mock_mode):
+    at = run_app()
+    at.button(key="demo").click().run()
+    info = texts(at.info)
+    assert "not AI-generated" in info
+
+
+def test_mock_quiz_correct_answer_updates_progress(mock_mode):
+    at = run_app()
+    at.button(key="demo").click().run()
+    q = start_quiz(at)
+    assert q.prompt in texts(at.markdown)
+    at.radio(key="choice").set_value(q.options[q.answer_index]).run()
+    at.button(key="submit_answer").click().run()
+    assert "Correct" in texts(at.success)
+    progress = at.dataframe[-1].value
+    row = progress[progress["Topic"] == q.topic].iloc[0]
+    assert (row["Answered"], row["Recent accuracy"]) == (1, "100%")
+
+
+def test_mock_quiz_wrong_answer_shows_the_right_one_and_why(mock_mode):
+    at = run_app()
+    at.button(key="demo").click().run()
+    q = start_quiz(at)
+    wrong = next(o for i, o in enumerate(q.options) if i != q.answer_index)
+    at.radio(key="choice").set_value(wrong).run()
+    at.button(key="submit_answer").click().run()
+    feedback = texts(at.error)
+    assert q.options[q.answer_index] in feedback and q.explanation in feedback
+
+
+def test_live_quiz_uses_the_model_and_says_so(live_mode, monkeypatch):
+    llm = MockLLM([json.dumps({"questions": [
+        {"prompt": f"Generated question {i}?", "options": ["a", "b", "c", "d"],
+         "answer_index": 1, "explanation": "e"} for i in range(3)]})])
+    monkeypatch.setattr(app_logic, "make_llm", lambda settings: llm)
+    at = run_app()
+    at.button(key="demo").click().run()
+    assert "AI-generated" in texts(at.caption) and "not AI-generated" not in texts(at.info)
+    q = start_quiz(at)
+    assert q.prompt.startswith("Generated question")
+    assert "Asymptotic analysis" in llm.calls[0]["prompt"]
+
+
+def answer_current_question(at):
+    q = start_quiz(at)
+    at.radio(key="choice").set_value(q.options[q.answer_index]).run()
+    at.button(key="submit_answer").click().run()
+
+
+def test_reloading_the_demo_course_starts_a_fresh_quiz(mock_mode):
+    at = run_app()
+    at.button(key="demo").click().run()
+    answer_current_question(at)
+    assert len(at.session_state["quiz"].history) == 1
+    at.button(key="demo").click().run()
+    assert at.session_state["quiz"].history == []
+
+
+def test_parsing_a_new_course_starts_a_fresh_quiz(live_mode, monkeypatch):
+    quiz_reply = json.dumps({"questions": [
+        {"prompt": f"Q{i}?", "options": ["a", "b", "c", "d"], "answer_index": 0, "explanation": "e"}
+        for i in range(3)]})
+    llm = MockLLM([quiz_reply, json.dumps(GOOD)])
+    monkeypatch.setattr(app_logic, "make_llm", lambda settings: llm)
+    at = run_app()
+    at.button(key="demo").click().run()
+    answer_current_question(at)
+    at.file_uploader(key="uploads").upload("syllabus.md", SYLLABUS, "text/markdown").run()
+    at.button(key="parse").click().run()
+    assert not at.exception
+    assert at.session_state["quiz"].history == []
+
+
+def test_next_question_button_is_hidden_while_a_question_is_open(mock_mode):
+    at = run_app()
+    at.button(key="demo").click().run()
+    start_quiz(at)
+    assert not any(b.key == "next_question" for b in at.button)
+    assert any(b.key == "submit_answer" for b in at.button)

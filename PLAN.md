@@ -10,7 +10,7 @@ pushed to `build`.
 
 - [x] 1. Scaffold: `pyproject.toml`, `study_planner` package, env-based config,
       `.env.example`, `.gitignore`, pytest smoke tests.
-- [ ] 2. Document ingestion: extract plain text from uploaded `.txt`, `.md` and `.pdf` files.
+- [x] 2. Document ingestion: extract plain text from uploaded `.txt`, `.md` and `.pdf` files.
 - [ ] 3. LLM layer: a small `LLMClient` interface with a deterministic `MockLLM`
       (used when no API key is set and in all tests) and an Anthropic SDK implementation.
 - [ ] 4. Syllabus parsing: LLM extracts a structured `Course` (topics, weights, exam and
@@ -38,6 +38,10 @@ pushed to `build`.
 - **Mock-first**: all tests run offline against `MockLLM`; no test needs a key or network.
 - **Scheduling is deterministic code, not LLM output** (step 5): the LLM extracts
   structure, plain Python does the date arithmetic so it is testable and reproducible.
+- **Ingestion** (step 2): PDFs are read with `pypdf` (pure Python, no system packages).
+  File type is chosen by extension. Text files are decoded as UTF-8 with a latin-1
+  fallback. Files with no extractable text (e.g. scanned PDFs) are rejected with a clear
+  error rather than OCR'd; `.docx`/`.pptx` are out of scope for now.
 - **Dependencies are added in the step that first uses them**, to keep each step small.
 
 ## Needs from owner

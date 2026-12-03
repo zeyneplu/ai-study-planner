@@ -11,6 +11,9 @@ pushed to `build`.
 - [x] 1. Scaffold: `pyproject.toml`, `study_planner` package, env-based config,
       `.env.example`, `.gitignore`, pytest smoke tests.
 - [x] 2. Document ingestion: extract plain text from uploaded `.txt`, `.md` and `.pdf` files.
+- [x] 2a. Test gate (added at the coordinator's request): a Claude Code Stop hook
+      (`.claude/settings.json` -> `.claude/hooks/run-tests.sh`) that runs pytest and blocks
+      the end of a turn while tests fail.
 - [ ] 3. LLM layer: a small `LLMClient` interface with a deterministic `MockLLM`
       (used when no API key is set and in all tests) and an Anthropic SDK implementation.
 - [ ] 4. Syllabus parsing: LLM extracts a structured `Course` (topics, weights, exam and
@@ -42,6 +45,10 @@ pushed to `build`.
   File type is chosen by extension. Text files are decoded as UTF-8 with a latin-1
   fallback. Files with no extractable text (e.g. scanned PDFs) are rejected with a clear
   error rather than OCR'd; `.docx`/`.pptx` are out of scope for now.
+- **Test gate**: the Stop hook exits 0 immediately when `stop_hook_active` is true (no
+  loops), caps the run at 110 s, and skips (exit 0, with a warning) when pytest is not
+  installed so a fresh clone is not blocked by a missing tool. It uses `.venv/bin/python`
+  when present, otherwise `python3`.
 - **Dependencies are added in the step that first uses them**, to keep each step small.
 
 ## Needs from owner

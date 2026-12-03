@@ -32,6 +32,14 @@ python -m study_planner   # prints version, model and whether it is in mock or l
 pytest                    # run the tests
 ```
 
+## Test gate for Claude Code sessions
+
+This repo is built with Claude Code. `.claude/settings.json` registers a Stop hook,
+`.claude/hooks/run-tests.sh`, that runs `pytest` when a Claude Code turn is about to end
+and sends Claude back to work (exit code 2) if any test fails. It only affects Claude Code
+sessions in this repo; it is not CI and does not run on `git commit` or `git push`. If
+pytest is not installed in the environment, the gate skips itself.
+
 ## Planned stack
 
 Python, the Anthropic SDK for LLM calls, and a Streamlit UI.

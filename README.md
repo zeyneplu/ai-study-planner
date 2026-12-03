@@ -14,7 +14,11 @@ personalised study plan plus quizzes that adapt in difficulty as the student ans
   no upload UI yet.
 - An LLM layer (`study_planner.llm`): `get_llm()` returns a Claude client via the
   Anthropic SDK when `ANTHROPIC_API_KEY` is set, or a deterministic offline mock when it is
-  not. Nothing in the app calls it yet, and it has not been run against the live API.
+  not. It has not been run against the live API.
+- Syllabus parsing (`study_planner.syllabus.parse_syllabus`): asks the LLM to turn
+  syllabus text into a validated `Course` (weighted topics, dated assessments), with one
+  automatic retry on invalid output. Tested only with canned model replies; extraction
+  quality on real syllabi with the live model has not been measured.
 - A status command that reports whether an API key is configured.
 - A small test suite.
 

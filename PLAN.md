@@ -55,3 +55,10 @@ pushed to `build`.
 
 - `ANTHROPIC_API_KEY` to run against the real model (get one at console.anthropic.com
   and put it in a local `.env`; never commit it). Everything runs in mock mode without it.
+- Optional: the coordinator asked for three skills from `obra/superpowers`
+  (`test-driven-development`, `verification-before-completion`, `systematic-debugging`) to
+  be vendored into `.claude/skills/`. Attaching that repository to the build session was
+  denied by the session's permission checks, so nothing was copied and no skill text was
+  written by hand. If the owner wants them, either allow the build session to read
+  `obra/superpowers` or commit the three folders (plus the upstream MIT LICENSE) directly.
+  Until then steps continue test-first with verified output, as before.

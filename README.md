@@ -40,6 +40,14 @@ and sends Claude back to work (exit code 2) if any test fails. It only affects C
 sessions in this repo; it is not CI and does not run on `git commit` or `git push`. If
 pytest is not installed in the environment, the gate skips itself.
 
+## Credits
+
+The Claude Code skills in `.claude/skills/` (`test-driven-development`,
+`verification-before-completion`, `systematic-debugging`) come from
+[obra/superpowers](https://github.com/obra/superpowers) by Jesse Vincent, MIT licensed; see
+`.claude/skills/SUPERPOWERS-LICENSE`. They guide how the code is written and are not part
+of the application.
+
 ## Planned stack
 
 Python, the Anthropic SDK for LLM calls, and a Streamlit UI.

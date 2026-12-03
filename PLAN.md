@@ -14,6 +14,10 @@ pushed to `build`.
 - [x] 2a. Test gate (added at the coordinator's request): a Claude Code Stop hook
       (`.claude/settings.json` -> `.claude/hooks/run-tests.sh`) that runs pytest and blocks
       the end of a turn while tests fail.
+- [x] 2b. Working-method skills (added at the coordinator's request): three skills from
+      `obra/superpowers` live in `.claude/skills/` (`test-driven-development`,
+      `verification-before-completion`, `systematic-debugging`). The coordinator committed
+      the files (368cfcd); the build session could not fetch that repository itself.
 - [ ] 3. LLM layer: a small `LLMClient` interface with a deterministic `MockLLM`
       (used when no API key is set and in all tests) and an Anthropic SDK implementation.
 - [ ] 4. Syllabus parsing: LLM extracts a structured `Course` (topics, weights, exam and
@@ -49,16 +53,14 @@ pushed to `build`.
   loops), caps the run at 110 s, and skips (exit 0, with a warning) when pytest is not
   installed so a fresh clone is not blocked by a missing tool. It uses `.venv/bin/python`
   when present, otherwise `python3`.
+- **Skills**: from step 3 on, each step follows `test-driven-development` and
+  `verification-before-completion`, and `systematic-debugging` on unexpected failures.
+  They are working method only: where a skill conflicts with the build rules (one step per
+  turn, `build` branch only, no pull request, do not stop to ask the owner), the build
+  rules win. Where a skill says to ask a human partner, pick a default and record it here.
 - **Dependencies are added in the step that first uses them**, to keep each step small.
 
 ## Needs from owner
 
 - `ANTHROPIC_API_KEY` to run against the real model (get one at console.anthropic.com
   and put it in a local `.env`; never commit it). Everything runs in mock mode without it.
-- Optional: the coordinator asked for three skills from `obra/superpowers`
-  (`test-driven-development`, `verification-before-completion`, `systematic-debugging`) to
-  be vendored into `.claude/skills/`. Attaching that repository to the build session was
-  denied by the session's permission checks, so nothing was copied and no skill text was
-  written by hand. If the owner wants them, either allow the build session to read
-  `obra/superpowers` or commit the three folders (plus the upstream MIT LICENSE) directly.
-  Until then steps continue test-first with verified output, as before.

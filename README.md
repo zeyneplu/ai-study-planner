@@ -12,6 +12,9 @@ personalised study plan plus quizzes that adapt in difficulty as the student ans
 - Text extraction from `.txt`, `.md` and `.pdf` files (`study_planner.ingest`). Scanned
   PDFs without a text layer are not supported. This is a library function only; there is
   no upload UI yet.
+- An LLM layer (`study_planner.llm`): `get_llm()` returns a Claude client via the
+  Anthropic SDK when `ANTHROPIC_API_KEY` is set, or a deterministic offline mock when it is
+  not. Nothing in the app calls it yet, and it has not been run against the live API.
 - A status command that reports whether an API key is configured.
 - A small test suite.
 
@@ -48,6 +51,6 @@ The Claude Code skills in `.claude/skills/` (`test-driven-development`,
 `.claude/skills/SUPERPOWERS-LICENSE`. They guide how the code is written and are not part
 of the application.
 
-## Planned stack
+## Stack
 
-Python, the Anthropic SDK for LLM calls, and a Streamlit UI.
+Python and the Anthropic SDK (in use). A Streamlit UI is planned.

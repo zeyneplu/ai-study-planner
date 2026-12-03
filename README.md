@@ -24,6 +24,11 @@ personalised study plan plus quizzes that adapt in difficulty as the student ans
   weight and ordered by assessment deadlines. It warns when a topic cannot be finished
   before its assessment, which currently happens for early exams covering several
   topics (see PLAN.md).
+- Quiz generation (`study_planner.quiz.generate_questions`): asks the LLM for
+  multiple-choice questions on a topic at difficulty 1-5 and validates them (4 distinct
+  options, one correct answer, explanation). Tested with canned replies only; whether the
+  live model's difficulty levels match the labels has not been measured. Difficulty does
+  not adapt yet.
 - A status command that reports whether an API key is configured.
 - A small test suite.
 

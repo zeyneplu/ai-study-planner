@@ -24,7 +24,7 @@ pushed to `build`.
       deadline dates) from ingested text, validated with pydantic.
 - [x] 5. Study plan generator: turn a `Course` + student availability (hours/week,
       start date) into a dated schedule of study sessions.
-- [ ] 6. Quiz generation: multiple-choice questions per topic at a requested difficulty (1-5).
+- [x] 6. Quiz generation: multiple-choice questions per topic at a requested difficulty (1-5).
 - [ ] 7. Adaptive difficulty engine: pure-logic module that raises/lowers difficulty per
       topic from the answer history and picks the next topic to quiz.
 - [ ] 8. Streamlit UI, part 1: upload files, show parsed course and study plan.
@@ -82,6 +82,20 @@ pushed to `build`.
   (Mon 2h, Wed 2h, Sat 3h, 1.5h sessions) "Trees and BSTs" gets 15 sessions, only 12
   before the midterm. The plan reports this as a warning. A fix (allocating the time
   before each deadline to the topics due then) is proposed as a possible step 5a.
+- **Quiz generation** (step 6): `generate_questions` asks for n (1-10) multiple-choice
+  questions on one topic at difficulty 1-5; each level has a one-line rubric in the
+  prompt (1 recall ... 5 evaluation). Questions have exactly 4 distinct options. Topic
+  and difficulty are set by our code, not taken from the model. Options are shuffled
+  with a seed from the question text (repeatable, and the correct answer is not always
+  first). An `avoid` list of earlier questions is passed to limit repeats; an optional
+  `context` excerpt grounds questions in uploaded material. Too few questions or invalid
+  JSON gets one retry; extra questions are dropped.
+- **Shared LLM helper**: `llm.extract_json` and `llm.complete_validated` (ask, parse,
+  retry once with the error, then raise a caller-chosen error) are used by both the
+  syllabus parser and the quiz generator.
+- **Difficulty calibration is unmeasured**: nothing yet checks that the live model's
+  level-4 questions are harder than its level-2 ones; the adaptive engine (step 7)
+  assumes they are. Open for the owner.
 - **Accuracy is unmeasured**: all parsing tests use hand-written model replies. How well
   the real model extracts real syllabi has not been measured (needs the API key).
 - **Test gate**: the Stop hook exits 0 immediately when `stop_hook_active` is true (no

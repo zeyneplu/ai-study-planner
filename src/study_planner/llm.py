@@ -7,7 +7,9 @@ the deterministic `MockLLM` otherwise, so the app and its tests run without a ke
 
 from __future__ import annotations
 
-from typing import Any, Protocol
+import re
+from collections.abc import Callable
+from typing import Any, Protocol, TypeVar
 
 from .config import Settings
 
@@ -77,3 +79,38 @@ def get_llm(settings: Settings) -> LLMClient:
 
     client = anthropic.Anthropic(api_key=settings.api_key)
     return AnthropicLLM(client=client, model=settings.model)
+
+
+T = TypeVar("T")
+_FENCE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL)
+
+
+def extract_json(reply: str) -> str:
+    """Return the JSON text of a reply, unwrapping a ```json fenced block if present."""
+    match = _FENCE.search(reply)
+    return (match.group(1) if match else reply).strip()
+
+
+def complete_validated(
+    llm: LLMClient,
+    *,
+    system: str,
+    prompt: str,
+    parse: Callable[[str], T],
+    error: type[Exception],
+) -> T:
+    """Ask the model, parse its reply; on a ValueError (incl. pydantic's ValidationError)
+    retry once, showing the model its reply and the error; then raise `error`."""
+    reply = llm.complete(system=system, prompt=prompt)
+    try:
+        return parse(reply)
+    except ValueError as first_error:
+        retry_prompt = (
+            f"{prompt}\n\nYour previous reply was:\n<reply>\n{reply}\n</reply>\n\n"
+            f"It failed validation with this error:\n{first_error}\n\nReturn corrected JSON only."
+        )
+        reply = llm.complete(system=system, prompt=retry_prompt)
+        try:
+            return parse(reply)
+        except ValueError as second_error:
+            raise error(f"The model's reply was still invalid after a retry: {second_error}") from second_error

@@ -9,13 +9,12 @@ invented in code.
 from __future__ import annotations
 
 import json
-import re
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import BaseModel, Field, model_validator
 
-from .llm import LLMClient
+from .llm import LLMClient, complete_validated, extract_json
 
 AssessmentKind = Literal["exam", "quiz", "assignment", "project", "other"]
 
@@ -73,14 +72,6 @@ Rules:
   Their "topics" must use names from your topics list exactly.
 - Do not invent information that is not in the syllabus."""
 
-_FENCE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL)
-
-
-def _extract_json(reply: str) -> str:
-    match = _FENCE.search(reply)
-    return (match.group(1) if match else reply).strip()
-
-
 def parse_syllabus(text: str, llm: LLMClient) -> Course:
     """Turn syllabus text into a validated Course, using at most two LLM calls."""
     if not text.strip():
@@ -88,19 +79,10 @@ def parse_syllabus(text: str, llm: LLMClient) -> Course:
     system = SYSTEM_PROMPT.format(schema=json.dumps(Course.model_json_schema()))
     prompt = f"Syllabus:\n<syllabus>\n{text}\n</syllabus>\n\nReturn the course as JSON."
 
-    reply = llm.complete(system=system, prompt=prompt)
-    try:
-        return Course.model_validate_json(_extract_json(reply))
-    except ValidationError as first_error:
-        retry_prompt = (
-            f"{prompt}\n\nYour previous reply was:\n<reply>\n{reply}\n</reply>\n\n"
-            f"It failed validation with this error:\n{first_error}\n\n"
-            "Return corrected JSON only."
-        )
-        reply = llm.complete(system=system, prompt=retry_prompt)
-        try:
-            return Course.model_validate_json(_extract_json(reply))
-        except ValidationError as second_error:
-            raise SyllabusParseError(
-                f"The model did not return a valid course after a retry: {second_error}"
-            ) from second_error
+    return complete_validated(
+        llm,
+        system=system,
+        prompt=prompt,
+        parse=lambda reply: Course.model_validate_json(extract_json(reply)),
+        error=SyllabusParseError,
+    )

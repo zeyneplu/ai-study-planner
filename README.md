@@ -9,6 +9,9 @@ personalised study plan plus quizzes that adapt in difficulty as the student ans
 ## What works right now
 
 - An installable Python package (`study_planner`) with environment-based configuration.
+- Text extraction from `.txt`, `.md` and `.pdf` files (`study_planner.ingest`). Scanned
+  PDFs without a text layer are not supported. This is a library function only; there is
+  no upload UI yet.
 - A status command that reports whether an API key is configured.
 - A small test suite.
 

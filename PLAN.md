@@ -22,7 +22,7 @@ pushed to `build`.
       (used when no API key is set and in all tests) and an Anthropic SDK implementation.
 - [x] 4. Syllabus parsing: LLM extracts a structured `Course` (topics, weights, exam and
       deadline dates) from ingested text, validated with pydantic.
-- [ ] 5. Study plan generator: turn a `Course` + student availability (hours/week,
+- [x] 5. Study plan generator: turn a `Course` + student availability (hours/week,
       start date) into a dated schedule of study sessions.
 - [ ] 6. Quiz generation: multiple-choice questions per topic at a requested difficulty (1-5).
 - [ ] 7. Adaptive difficulty engine: pure-logic module that raises/lowers difficulty per
@@ -69,6 +69,19 @@ pushed to `build`.
   which catches invented topics. Only dated assessments are kept. Prompted JSON was chosen
   over the API's structured-outputs feature so the same code path works with `MockLLM`;
   switching the live client to structured outputs is a possible later improvement.
+- **Study plan** (step 5): study days run from the start date up to, not including, the
+  last assessment (or an explicit end date). Each weekday's hours are cut into sessions
+  of a fixed length (last one shorter). Sessions are shared by topic weight with
+  largest-remainder rounding (ties to the earlier topic), every topic gets at least one
+  session when there are enough, and topics are studied in order of their first
+  assessment deadline, then teaching order. Allocation counts sessions, not hours, so a
+  shorter last-of-day session counts as a full one. No review sessions yet; review is
+  meant to come from the adaptive quizzes (steps 6-7).
+- **Known limitation, open for the owner**: weight is spread over the whole term, so when
+  an early exam covers several topics they can run past it. On the sample syllabus
+  (Mon 2h, Wed 2h, Sat 3h, 1.5h sessions) "Trees and BSTs" gets 15 sessions, only 12
+  before the midterm. The plan reports this as a warning. A fix (allocating the time
+  before each deadline to the topics due then) is proposed as a possible step 5a.
 - **Accuracy is unmeasured**: all parsing tests use hand-written model replies. How well
   the real model extracts real syllabi has not been measured (needs the API key).
 - **Test gate**: the Stop hook exits 0 immediately when `stop_hook_active` is true (no

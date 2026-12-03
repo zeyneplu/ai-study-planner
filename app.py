@@ -12,6 +12,7 @@ from study_planner.config import load_settings
 from study_planner.demo import DEMO_QUESTIONS, demo_course
 from study_planner.ingest import extract_text, Document
 from study_planner.llm import LLMError
+from study_planner.persistence import ProgressFileError, dump_progress, load_progress, plan_to_markdown
 from study_planner.planner import Availability, build_plan
 from study_planner.quiz import QuizGenerationError
 from study_planner.quiz_session import DemoQuestionSource, LLMQuestionSource, QuizSession
@@ -63,6 +64,20 @@ with col_demo:
         st.session_state.course_text = None
         st.session_state.pop("quiz", None)
 
+with st.expander("Continue from a saved progress file"):
+    saved = st.file_uploader("Progress file (.json) downloaded from this app", key="progress_upload")
+    if st.button("Load progress", key="load_progress", disabled=saved is None):
+        try:
+            progress = load_progress(saved.getvalue().decode("utf-8", errors="replace"))
+        except ProgressFileError as exc:
+            st.error(f"Could not load the progress file: {exc}")
+        else:
+            st.session_state.course = progress.course
+            st.session_state.course_source = progress.source
+            st.session_state.course_text = None
+            st.session_state.pop("quiz", None)
+            st.session_state.restore = (progress.history, progress.seen)
+
 course = st.session_state.get("course")
 if course is None:
     st.stop()
@@ -101,6 +116,7 @@ end = None
 if not course.assessments:
     end = st.date_input("Study until (no dated assessments found)", key="end")
 
+plan = None
 try:
     plan = build_plan(course, Availability(start=start, hours_by_weekday=hours,
                                            session_hours=session_hours, end=end))
@@ -123,7 +139,8 @@ if "quiz" not in st.session_state:
     else:
         source = LLMQuestionSource(app_logic.make_llm(settings), course=course.title,
                                    context=(st.session_state.get("course_text") or "")[:8000] or None)
-    st.session_state.quiz = QuizSession(topics, source)
+    history, seen = st.session_state.pop("restore", ((), set()))
+    st.session_state.quiz = QuizSession(topics, source, history=history, seen=seen)
     st.session_state.feedback = None
 quiz = st.session_state.quiz
 
@@ -165,3 +182,20 @@ if q is not None:
 
 st.markdown("**Progress by topic**")
 st.dataframe(quiz.progress_rows(), hide_index=True)
+
+# --- 5. Save and export ----------------------------------------------------------
+st.header("5. Save and export")
+st.caption("The app does not keep your progress after you close the page: download it here and load it again next time.")
+left, right = st.columns(2)
+with left:
+    st.download_button(
+        "Download progress (JSON)",
+        data=dump_progress(course, quiz.history, quiz.seen, source=st.session_state.get("course_source", "demo")),
+        file_name="study-progress.json", mime="application/json", key="save_progress",
+    )
+with right:
+    if plan is not None:
+        st.download_button(
+            "Download plan (Markdown)", data=plan_to_markdown(course, plan),
+            file_name="study-plan.md", mime="text/markdown", key="export_plan",
+        )

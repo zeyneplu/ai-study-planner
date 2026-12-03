@@ -29,7 +29,7 @@ pushed to `build`.
       topic from the answer history and picks the next topic to quiz.
 - [x] 8. Streamlit UI, part 1: upload files, show parsed course and study plan.
 - [x] 9. Streamlit UI, part 2: adaptive quiz flow with per-topic progress.
-- [ ] 10. Persistence and export: save/load progress as JSON; export the plan as Markdown.
+- [x] 10. Persistence and export: save/load progress as JSON; export the plan as Markdown.
 - [ ] 11. Polish: sample syllabus for a no-key demo, GitHub Actions CI running the tests,
       final README pass.
 
@@ -132,6 +132,15 @@ pushed to `build`.
   (easier first on a tie) and labelled with its true level, so a struggling student can
   be shown a harder question (seen in a browser run: Heaps at staircase level 1 got a
   level-3 question). Live mode generates at the exact level. Open for the owner.
+- **Persistence** (step 10): progress is a JSON file the user downloads and uploads
+  again (no server-side storage, no accounts). It holds a format marker and version (1),
+  the course, its source (demo or files), the answer history and the questions seen;
+  loading validates all of it and rejects other files, newer versions, and answers for
+  topics not in the course. Study-time settings (start date, hours) are not saved; the
+  plan is rebuilt from the page inputs. In live mode the uploaded files' text is not
+  saved, so a restored course's quiz questions are generated without that context.
+- **Plan export**: Markdown with totals, warnings, assessments, hours by topic and a
+  session table (pipes in names escaped).
 - **Accuracy is unmeasured**: all parsing tests use hand-written model replies. How well
   the real model extracts real syllabi has not been measured (needs the API key).
 - **Test gate**: the Stop hook exits 0 immediately when `stop_hook_active` is true (no

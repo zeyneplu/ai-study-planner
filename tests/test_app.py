@@ -196,3 +196,42 @@ def test_next_question_button_is_hidden_while_a_question_is_open(mock_mode):
     start_quiz(at)
     assert not any(b.key == "next_question" for b in at.button)
     assert any(b.key == "submit_answer" for b in at.button)
+
+
+# --- Step 10: save, load, export ---------------------------------------------------
+
+
+def labels(at):
+    return [b.proto.label for b in at.get("download_button")]
+
+
+def test_save_and_export_buttons_are_offered(mock_mode):
+    at = run_app()
+    at.button(key="demo").click().run()
+    assert "Download progress (JSON)" in labels(at)
+    assert "Download plan (Markdown)" in labels(at)
+
+
+def test_loading_a_progress_file_restores_course_and_quiz(mock_mode):
+    from study_planner.adaptive import Answer
+    from study_planner.demo import demo_course
+    from study_planner.persistence import dump_progress
+
+    data = dump_progress(demo_course(), [Answer("Heaps", 2, False)], {"x?"}, source="demo")
+    at = run_app()
+    at.file_uploader(key="progress_upload").upload("p.json", data.encode(), "application/json").run()
+    at.button(key="load_progress").click().run()
+    assert not at.exception
+    assert "CS 201" in texts(at.subheader)
+    quiz = at.session_state["quiz"]
+    assert [a.topic for a in quiz.history] == ["Heaps"] and "x?" in quiz.seen
+    rows = at.dataframe[-1].value
+    assert rows[rows["Topic"] == "Heaps"].iloc[0]["Level"] == 1
+
+
+def test_a_bad_progress_file_shows_an_error(mock_mode):
+    at = run_app()
+    at.file_uploader(key="progress_upload").upload("p.json", b"{}", "application/json").run()
+    at.button(key="load_progress").click().run()
+    assert not at.exception
+    assert "progress file" in texts(at.error)

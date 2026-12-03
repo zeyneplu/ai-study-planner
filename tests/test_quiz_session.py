@@ -155,3 +155,13 @@ def test_llm_source_does_not_serve_a_buffered_question_already_seen():
 def test_llm_source_lets_generation_errors_through():
     with pytest.raises(QuizGenerationError):
         LLMQuestionSource(MockLLM(["junk", "junk"]), course="C").get("Graphs", 2, set())
+
+
+def test_restored_session_continues_from_saved_history_and_seen():
+    from study_planner.adaptive import Answer
+
+    bank = Bank()
+    s = QuizSession(["A"], bank, history=[Answer("A", 2, True), Answer("A", 2, True)], seen={"old?"})
+    q = s.next_question()
+    assert q.difficulty == 3                 # two correct answers already on record
+    assert "old?" in bank.requests[0][2]     # saved questions are still avoided

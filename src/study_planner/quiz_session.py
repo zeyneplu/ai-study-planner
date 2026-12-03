@@ -27,12 +27,19 @@ class Feedback:
 
 
 class QuizSession:
-    def __init__(self, topics: Sequence[str], source: QuestionSource):
+    def __init__(
+        self,
+        topics: Sequence[str],
+        source: QuestionSource,
+        *,
+        history: Sequence[Answer] = (),
+        seen: set[str] | None = None,
+    ):
         self.topics = list(topics)
         self.source = source
-        self.history: list[Answer] = []
+        self.history: list[Answer] = list(history)
         self.current: Question | None = None
-        self.seen: set[str] = set()
+        self.seen: set[str] = set(seen or ())
         self._exhausted: set[str] = set()
 
     def next_question(self) -> Question | None:

@@ -19,6 +19,11 @@ personalised study plan plus quizzes that adapt in difficulty as the student ans
   syllabus text into a validated `Course` (weighted topics, dated assessments), with one
   automatic retry on invalid output. Tested only with canned model replies; extraction
   quality on real syllabi with the live model has not been measured.
+- Study plan generation (`study_planner.planner.build_plan`): plain, deterministic code
+  that turns a `Course` and weekly availability into dated study sessions, split by topic
+  weight and ordered by assessment deadlines. It warns when a topic cannot be finished
+  before its assessment, which currently happens for early exams covering several
+  topics (see PLAN.md).
 - A status command that reports whether an API key is configured.
 - A small test suite.
 

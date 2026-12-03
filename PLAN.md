@@ -18,7 +18,7 @@ pushed to `build`.
       `obra/superpowers` live in `.claude/skills/` (`test-driven-development`,
       `verification-before-completion`, `systematic-debugging`). The coordinator committed
       the files (368cfcd); the build session could not fetch that repository itself.
-- [ ] 3. LLM layer: a small `LLMClient` interface with a deterministic `MockLLM`
+- [x] 3. LLM layer: a small `LLMClient` interface with a deterministic `MockLLM`
       (used when no API key is set and in all tests) and an Anthropic SDK implementation.
 - [ ] 4. Syllabus parsing: LLM extracts a structured `Course` (topics, weights, exam and
       deadline dates) from ingested text, validated with pydantic.
@@ -41,7 +41,19 @@ pushed to `build`.
 - **Config**: read only from environment variables (`.env` loaded via python-dotenv for
   local dev). `ANTHROPIC_API_KEY` is optional: without it the app runs in mock mode.
 - **Model**: default `claude-opus-5-5`, overridable with `ANTHROPIC_MODEL` (a cheaper
-  model is a one-line env change). To be re-checked against the SDK docs in step 3.
+  model is a one-line env change). Checked against the Claude API reference in step 3.
+- **LLM interface** (step 3): one method, `complete(system=, prompt=) -> str`. Callers that
+  need structure (steps 4 and 6) will ask for JSON and validate it with pydantic, so the
+  mock can stand in by returning canned JSON. Non-streaming requests with
+  `max_tokens=16000`; effort is left at the model default. A refusal or a reply cut off
+  at `max_tokens` raises `LLMError` instead of returning partial text.
+- **Refusal fallback**: for models that support it (Opus 5.5 among them) requests go
+  through `client.beta.messages.create` with the server-side fallback beta and
+  `fallbacks: "default"`, so a safety decline is retried on another model inside the
+  same call. Other models use the plain endpoint.
+- **Testing the real client**: unit tests use a fake SDK client (the API is paid and
+  external). A one-off check in step 3 ran the real SDK against an in-process HTTP
+  transport to confirm the request it sends; no live API call has been made yet.
 - **Mock-first**: all tests run offline against `MockLLM`; no test needs a key or network.
 - **Scheduling is deterministic code, not LLM output** (step 5): the LLM extracts
   structure, plain Python does the date arithmetic so it is testable and reproducible.

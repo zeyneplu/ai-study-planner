@@ -1,0 +1,125 @@
+"""Syllabus parsing: LLM text -> validated Course. Runs offline against MockLLM."""
+
+import json
+from datetime import date
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from study_planner.llm import MockLLM
+from study_planner.syllabus import Course, SyllabusParseError, parse_syllabus
+
+SYLLABUS = (Path(__file__).parent / "fixtures" / "sample_syllabus.md").read_text()
+
+# What a correct extraction of the fixture looks like, written by hand.
+GOOD = {
+    "title": "CS 201: Data Structures and Algorithms",
+    "topics": [
+        {"name": "Asymptotic analysis", "weight": 2},
+        {"name": "Linked lists, stacks and queues", "weight": 2},
+        {"name": "Trees and BSTs", "weight": 2},
+        {"name": "Heaps", "weight": 2},
+        {"name": "Graphs", "weight": 3},
+        {"name": "Dynamic programming", "weight": 2},
+    ],
+    "assessments": [
+        {"title": "Midterm exam", "kind": "exam", "due": "2027-03-10", "weight": 30,
+         "topics": ["Asymptotic analysis", "Linked lists, stacks and queues", "Trees and BSTs"]},
+        {"title": "Final exam", "kind": "exam", "due": "2027-05-14", "weight": 50,
+         "topics": ["graphs", "Dynamic programming"]},
+    ],
+}
+
+
+def test_parses_valid_json_into_course():
+    course = parse_syllabus(SYLLABUS, MockLLM([json.dumps(GOOD)]))
+    assert course.title == "CS 201: Data Structures and Algorithms"
+    assert [t.name for t in course.topics][4] == "Graphs"
+    assert course.topics[4].weight == 3
+    final = course.assessments[1]
+    assert final.kind == "exam"
+    assert final.due == date(2027, 5, 14)
+
+
+def test_accepts_json_inside_markdown_fence():
+    reply = "Here is the course:\n```json\n" + json.dumps(GOOD) + "\n```"
+    assert parse_syllabus(SYLLABUS, MockLLM([reply])).title.startswith("CS 201")
+
+
+def test_prompt_contains_syllabus_text_and_asks_for_json():
+    llm = MockLLM([json.dumps(GOOD)])
+    parse_syllabus(SYLLABUS, llm)
+    call = llm.calls[0]
+    assert "Week 9-11: Graphs" in call["prompt"]
+    assert "JSON" in call["system"] + call["prompt"]
+
+
+def test_retries_once_with_the_validation_error():
+    llm = MockLLM(["not json at all", json.dumps(GOOD)])
+    course = parse_syllabus(SYLLABUS, llm)
+    assert course.title.startswith("CS 201")
+    assert len(llm.calls) == 2
+    assert "not json at all" in llm.calls[1]["prompt"]  # model sees its bad reply...
+    assert "error" in llm.calls[1]["prompt"].lower()   # ...and what was wrong with it
+
+
+def test_gives_up_after_one_retry():
+    llm = MockLLM(["nope", "{}"])
+    with pytest.raises(SyllabusParseError):
+        parse_syllabus(SYLLABUS, llm)
+    assert len(llm.calls) == 2
+
+
+def test_empty_syllabus_is_rejected_without_calling_the_llm():
+    llm = MockLLM()
+    with pytest.raises(ValueError):
+        parse_syllabus("   \n", llm)
+    assert llm.calls == []
+
+
+# --- Course validation rules ------------------------------------------------------
+
+
+def _course(**changes):
+    data = json.loads(json.dumps(GOOD))
+    data.update(changes)
+    return Course.model_validate(data)
+
+
+def test_assessment_topics_are_matched_case_insensitively_to_canonical_names():
+    final = _course().assessments[1]
+    assert final.topics == ["Graphs", "Dynamic programming"]
+
+
+def test_assessment_with_unknown_topic_is_rejected():
+    bad = json.loads(json.dumps(GOOD["assessments"]))
+    bad[0]["topics"] = ["Quantum computing"]
+    with pytest.raises(ValidationError, match="Quantum computing"):
+        _course(assessments=bad)
+
+
+def test_duplicate_topic_names_are_rejected():
+    with pytest.raises(ValidationError, match="[Dd]uplicate"):
+        _course(topics=[{"name": "Graphs"}, {"name": "graphs"}])
+
+
+def test_course_needs_at_least_one_topic():
+    with pytest.raises(ValidationError):
+        _course(topics=[], assessments=[])
+
+
+def test_topic_weight_must_be_positive():
+    with pytest.raises(ValidationError):
+        _course(topics=[{"name": "Graphs", "weight": 0}], assessments=[])
+
+
+def test_topic_weight_defaults_to_one():
+    assert _course(topics=[{"name": "Graphs"}], assessments=[]).topics[0].weight == 1
+
+
+def test_unknown_assessment_kind_is_rejected():
+    bad = json.loads(json.dumps(GOOD["assessments"]))
+    bad[0]["kind"] = "party"
+    with pytest.raises(ValidationError):
+        _course(assessments=bad)

@@ -20,7 +20,7 @@ pushed to `build`.
       the files (368cfcd); the build session could not fetch that repository itself.
 - [x] 3. LLM layer: a small `LLMClient` interface with a deterministic `MockLLM`
       (used when no API key is set and in all tests) and an Anthropic SDK implementation.
-- [ ] 4. Syllabus parsing: LLM extracts a structured `Course` (topics, weights, exam and
+- [x] 4. Syllabus parsing: LLM extracts a structured `Course` (topics, weights, exam and
       deadline dates) from ingested text, validated with pydantic.
 - [ ] 5. Study plan generator: turn a `Course` + student availability (hours/week,
       start date) into a dated schedule of study sessions.
@@ -61,6 +61,16 @@ pushed to `build`.
   File type is chosen by extension. Text files are decoded as UTF-8 with a latin-1
   fallback. Files with no extractable text (e.g. scanned PDFs) are rejected with a clear
   error rather than OCR'd; `.docx`/`.pptx` are out of scope for now.
+- **Syllabus parsing** (step 4): the model is asked for JSON matching the pydantic
+  `Course` schema (title, weighted topics, dated assessments with kind and covered
+  topics); the reply is validated, and on failure the model gets exactly one retry that
+  shows its reply and the validation error, then `SyllabusParseError`. Assessment topics
+  must name course topics (matched case-insensitively, normalised to the canonical name),
+  which catches invented topics. Only dated assessments are kept. Prompted JSON was chosen
+  over the API's structured-outputs feature so the same code path works with `MockLLM`;
+  switching the live client to structured outputs is a possible later improvement.
+- **Accuracy is unmeasured**: all parsing tests use hand-written model replies. How well
+  the real model extracts real syllabi has not been measured (needs the API key).
 - **Test gate**: the Stop hook exits 0 immediately when `stop_hook_active` is true (no
   loops), caps the run at 110 s, and skips (exit 0, with a warning) when pytest is not
   installed so a fresh clone is not blocked by a missing tool. It uses `.venv/bin/python`

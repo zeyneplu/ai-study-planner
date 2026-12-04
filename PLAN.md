@@ -30,8 +30,8 @@ pushed to `build`.
 - [x] 8. Streamlit UI, part 1: upload files, show parsed course and study plan.
 - [x] 9. Streamlit UI, part 2: adaptive quiz flow with per-topic progress.
 - [x] 10. Persistence and export: save/load progress as JSON; export the plan as Markdown.
-- [ ] 11. Polish: sample syllabus for a no-key demo, GitHub Actions CI running the tests,
-      final README pass.
+- [x] 11. Polish: GitHub Actions CI running the tests, final README pass. (The no-key
+      demo course and questions were already added in steps 8 and 9.)
 
 ## Decisions
 
@@ -141,6 +141,14 @@ pushed to `build`.
   saved, so a restored course's quiz questions are generated without that context.
 - **Plan export**: Markdown with totals, warnings, assessments, hours by topic and a
   session table (pipes in names escaped).
+- **CI** (step 11): `.github/workflows/tests.yml` runs `pytest` on pushes to `main` and
+  `build` and on pull requests, Python 3.11 and 3.13, with `permissions: contents: read`,
+  no secrets, `ANTHROPIC_API_KEY` set empty (tests always run on the mock) and checkout
+  credentials not persisted. Actions are pinned to major tags (`checkout@v4`,
+  `setup-python@v5`), not commit SHAs.
+- **README**: leads with what is not true yet (mock mode = hand-written demo content, live
+  path never run against the API, accuracy and calibration unmeasured, nothing deployed)
+  and lists known limitations.
 - **Accuracy is unmeasured**: all parsing tests use hand-written model replies. How well
   the real model extracts real syllabi has not been measured (needs the API key).
 - **Test gate**: the Stop hook exits 0 immediately when `stop_hook_active` is true (no

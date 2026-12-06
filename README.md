@@ -19,6 +19,14 @@ difficulty rules are plain, tested Python.
 - **Nothing is deployed.** There is no hosted version, and the app has had no users. It
   runs locally with `streamlit run app.py`.
 
+## Next version (planned, not built)
+
+[docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) describes v2: slides and past assignments as
+inputs, a learning profile, an explainable estimate of the weekly hours a course needs,
+checkpoint quizzes grounded in the course material with independent verification, and
+re-planning from logged study time. [PLAN.md](PLAN.md) breaks it into steps. None of
+this is built yet; everything below describes the current version.
+
 ## What it does
 
 1. **Read course files.** Upload a syllabus and notes as `.txt`, `.md` or `.pdf` (PDFs

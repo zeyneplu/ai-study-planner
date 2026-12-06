@@ -1,37 +1,153 @@
 # Build plan
 
-Goal: an AI agent that turns uploaded syllabi and course materials into a
-personalised study plan and quizzes whose difficulty adapts to the student's answers.
+**v2 goal** (see [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md)): upload a course's
+syllabus, slides and past assignments, set a learning profile, and get an explainable
+estimate of the weekly hours needed, a plan that fits the week, and checkpoint quizzes
+grounded in the course material, all adapting to logged time and quiz results.
 
-Each step is a small, runnable, tested increment. One step per turn; committed and
-pushed to `build`.
+## How to work (unchanged from v1)
 
-## Steps
+- One step per turn. Each step is a small, runnable, tested increment, written test
+  first (`.claude/skills/test-driven-development`) and verified before it is called done
+  (`.claude/skills/verification-before-completion`). Tick it here when done.
+- Work on branch `build` only; commit and push after every step; no pull requests.
+- Do not stop to ask: pick a sensible default and record it under "Decisions". Anything
+  only the owner can provide goes under "Needs from owner"; build it so that tests pass
+  without it (mock model, no key).
+- **Every step keeps the no-key demo working.** A step that adds an AI feature also adds
+  labelled, hand-written demo data for it.
+- **AI only where it earns its place** (REQUIREMENTS section 4): model for reading and
+  writing language; code for estimates, schedules, adaptivity; validation on every
+  model output.
+- Keep the README honest: only what works and what has been measured.
+- End each step with: what was done, how it was verified (commands and results), what
+  is next, which skills were used, and any decisions for the owner with options,
+  numbers and a recommendation.
 
-- [x] 1. Scaffold: `pyproject.toml`, `study_planner` package, env-based config,
-      `.env.example`, `.gitignore`, pytest smoke tests.
-- [x] 2. Document ingestion: extract plain text from uploaded `.txt`, `.md` and `.pdf` files.
-- [x] 2a. Test gate (added at the coordinator's request): a Claude Code Stop hook
-      (`.claude/settings.json` -> `.claude/hooks/run-tests.sh`) that runs pytest and blocks
-      the end of a turn while tests fail.
-- [x] 2b. Working-method skills (added at the coordinator's request): three skills from
-      `obra/superpowers` live in `.claude/skills/` (`test-driven-development`,
-      `verification-before-completion`, `systematic-debugging`). The coordinator committed
-      the files (368cfcd); the build session could not fetch that repository itself.
-- [x] 3. LLM layer: a small `LLMClient` interface with a deterministic `MockLLM`
-      (used when no API key is set and in all tests) and an Anthropic SDK implementation.
-- [x] 4. Syllabus parsing: LLM extracts a structured `Course` (topics, weights, exam and
-      deadline dates) from ingested text, validated with pydantic.
-- [x] 5. Study plan generator: turn a `Course` + student availability (hours/week,
-      start date) into a dated schedule of study sessions.
-- [x] 6. Quiz generation: multiple-choice questions per topic at a requested difficulty (1-5).
-- [x] 7. Adaptive difficulty engine: pure-logic module that raises/lowers difficulty per
-      topic from the answer history and picks the next topic to quiz.
-- [x] 8. Streamlit UI, part 1: upload files, show parsed course and study plan.
-- [x] 9. Streamlit UI, part 2: adaptive quiz flow with per-topic progress.
-- [x] 10. Persistence and export: save/load progress as JSON; export the plan as Markdown.
-- [x] 11. Polish: GitHub Actions CI running the tests, final README pass. (The no-key
-      demo course and questions were already added in steps 8 and 9.)
+## v2 roadmap
+
+Each step lists what "done" means. FR/NFR numbers refer to docs/REQUIREMENTS.md.
+Steps marked **[key]** need an `ANTHROPIC_API_KEY` to run for real; build them with the
+mock first, and skip to the next step if no key is available.
+
+### Phase A: close the known v1 gaps
+
+- [ ] 12. **Deadline-window allocation** (FR-8). The time before each assessment goes to
+      the topics it covers, by weight; later topics share the rest.
+      Done when: the demo course with Mon 2h / Wed 2h / Sat 3h, 1.5h sessions from
+      2027-01-18 has no early-exam warning; tests with hand-computed windows; the
+      warning still fires when time really is too short.
+- [ ] 13. **Demo quiz stays at the right level.** When the demo bank has no unused
+      question at the student's level for a topic, move to another topic before
+      serving a different level. Done when: a test reproduces the "Heaps level 1 gets a
+      level-3 question" case and passes.
+
+### Phase B: measure before building more AI
+
+- [ ] 14. **Evaluation harness** (section 7, NFR-8). `evals/` with a labelled-data
+      format, scorers (topic precision/recall/F1 with fuzzy matching, date exact-match,
+      weight error), a runner that records model, prompt version, date, cost and
+      latency, and `python -m study_planner.evals`. Prompts move into versioned files.
+      Done when: scorers are unit-tested with hand-computed scores and a full run works
+      offline on the mock with the demo course as a one-item dataset.
+- [ ] 15. **Labelled syllabi.** 8-10 syllabi with hand labels (topics, assessments,
+      dates, weights) under `evals/data/`. Needs the owner to supply or approve the
+      sources; until then, 2 sample items written by hand.
+- [ ] 16. **[key] v1 baseline.** Run the current parser on the labelled set; write
+      `docs/EVAL.md` with the scores, cost and latency; update the README's
+      "unmeasured" lines with the real numbers.
+
+### Phase C: richer materials and course model
+
+- [ ] 17. **More file types, page-level sources** (FR-1). `.pptx` and `.docx` support;
+      every document becomes a list of chunks with stable ids (`file.pdf#p12`,
+      `deck.pptx#s7`); scanned PDFs reported. Done when: fixture files of each type
+      (generated in tests) give the expected chunks and ids.
+- [ ] 18. **Document roles** (FR-2). Classify each file as syllabus / slides /
+      assignment / other: filename and structure rules first, the model only when the
+      rules are unsure; the role is editable in the UI. Done when: rules are tested on
+      fixtures and the UI override is tested.
+- [ ] 19. **Course model v2** (FR-3). Subtopics, learning objectives, evidence links
+      (chunk ids) per topic, difficulty 1-4 with rationale, a source reference on every
+      fact; unknown chunk ids rejected by validation. Progress file version 2 with a
+      loader for version 1. Demo course gets slide and assignment files and a
+      hand-written v2 extraction. Done when: validation, migration and demo tests pass.
+- [ ] 20. **Review and edit** (FR-4). Editable tables for topics, weights, dates and
+      coverage; clicking a source shows the chunk text; edits are kept and win over
+      re-extraction. Done when: page tests cover edit, source view and persistence.
+- [ ] 21. **[key] Extraction v2 measured.** Rerun the evaluation with evidence-link
+      labels for 2 courses; record in `docs/EVAL.md` next to the v1 baseline.
+
+### Phase D: learner profile and workload estimate
+
+- [ ] 22. **Learning profile** (FR-5). Ranked preferred methods, session length, hours
+      per weekday, familiarity per topic, target grade; saved in the progress file; one
+      line in the UI on what the method preference does and does not do
+      (REQUIREMENTS 5).
+- [ ] 23. **Workload estimator** (FR-6). Pure code implementing the model in
+      REQUIREMENTS section 5: per-topic and per-assignment hours, low/expected/high,
+      a breakdown, editable assumptions, and the credit-hour check. Done when: every
+      formula has a hand-computed test and the demo course gives a documented result.
+- [ ] 24. **Estimate and feasibility in the UI** (FR-6, FR-7). Weekly hours with range
+      and breakdown; assumption editor; "does it fit?" with the shortfall and
+      suggested trims. Done when: page tests cover fits / does not fit / edited
+      assumptions.
+
+### Phase E: plan v2 and checkpoint quizzes
+
+- [ ] 25. **Planner v2** (FR-8). Session types from the preferred methods, retrieval
+      practice in every plan, spaced reviews of earlier topics, a checkpoint at the end
+      of each topic block and before each assessment; `.ics` export (FR-16). Done when:
+      tests check spacing intervals, checkpoint placement and a valid `.ics` file.
+- [ ] 26. **Grounded questions** (FR-9). Questions for a topic are generated from its
+      evidence chunks only, with source references; types: multiple choice, short
+      answer with rubric, homework-style problem; course material sent with prompt
+      caching (NFR-4). Demo bank extended with hand-written grounded questions. Done
+      when: tests check that every question cites chunks of its own topic.
+- [ ] 27. **Independent verification** (FR-10). A second call answers each question
+      without the key; mismatches are regenerated once, then dropped; drop rate kept.
+      Done when: mock tests cover agree, disagree-then-fixed and disagree-then-dropped.
+- [ ] 28. **Short-answer grading** (FR-11). Grade against the rubric with a reason;
+      student can flag a grade. Done when: tests cover the grading schema, the flag and
+      the demo examples.
+- [ ] 29. **Checkpoint flow in the UI** (FR-9, FR-12). A 5-8 question checkpoint with a
+      pass mark (default 70 %); results update mastery and adaptive levels. Done when:
+      page tests pass a checkpoint and fail one.
+- [ ] 30. **[key] Question quality measured.** 100 generated questions: verification
+      agreement, source-grounded share, difficulty calibration (Spearman), cost per
+      quiz; results in `docs/EVAL.md`.
+
+### Phase F: adaptation loop
+
+- [ ] 31. **Time logging and personal pace** (FR-13). Mark sessions done / partly /
+      skipped with minutes; pace factor as in REQUIREMENTS 5; remaining estimate
+      updates. Done when: pace tests with hand-computed values pass.
+- [ ] 32. **Re-planning with explanations** (FR-14). Missed sessions or a failed
+      checkpoint rebuild the rest of the plan (done sessions kept), add review for weak
+      topics, and list what changed and why. Done when: tests cover both triggers and
+      the change list.
+- [ ] 33. **Progress view** (FR-15). Mastery per topic, hours logged vs estimated,
+      on-track status per assessment.
+
+### Phase G: evidence and presentation
+
+- [ ] 34. **Dogfooding report.** The owner uses the app on a real course for 3+ weeks
+      and logs time; `docs/EVAL.md` gets estimate-vs-actual error before and after pace
+      calibration. Needs the owner.
+- [ ] 35. **Portfolio README.** Problem, approach, architecture diagram, the division
+      of labour table, measured results with dates, a short demo recording, honest
+      limitations. CI actions pinned to commit SHAs. Deployment only if the owner
+      decides for it (open question 4).
+
+## v1 (done)
+
+Built Dec 2026 in 11 steps: scaffold and config; text ingestion (.txt/.md/.pdf); LLM
+layer with an offline mock; syllabus parsing into a validated course; deterministic study
+plan; quiz generation by difficulty; 2-up/1-down adaptive engine; Streamlit UI for
+upload, course and plan; adaptive quiz UI with a hand-written demo bank; progress
+save/load (JSON) and Markdown export; GitHub Actions CI. Also a Claude Code Stop hook that
+runs the tests, and three working-method skills from obra/superpowers. Details of each
+choice are in "Decisions" below.
 
 ## Decisions
 
@@ -166,3 +282,7 @@ pushed to `build`.
 
 - `ANTHROPIC_API_KEY` to run against the real model (get one at console.anthropic.com
   and put it in a local `.env`; never commit it). Everything runs in mock mode without it.
+  Needed for steps 16, 21 and 30, and for real course setup.
+- Answers to the open questions in docs/REQUIREMENTS.md section 8: budget, which real
+  course to dogfood (step 34), sources for the 8-10 evaluation syllabi (step 15),
+  deployment or local-only (step 35), and when to merge `build` into `main`.

@@ -16,7 +16,10 @@ from .quiz import Question, generate_questions
 
 
 class QuestionSource(Protocol):
-    def get(self, topic: str, difficulty: int, seen: set[str]) -> Question | None: ...
+    def get(self, topic: str, difficulty: int, seen: set[str], *, nearest: bool = False) -> Question | None:
+        """An unseen question on `topic` at `difficulty`; with `nearest`, another level
+        may be returned when that one has none. None when nothing is available."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -40,20 +43,24 @@ class QuizSession:
         self.history: list[Answer] = list(history)
         self.current: Question | None = None
         self.seen: set[str] = set(seen or ())
-        self._exhausted: set[str] = set()
 
     def next_question(self) -> Question | None:
-        """Choose topic and level adaptively and fetch a question; None if none are left."""
-        candidates = [t for t in self.topics if t not in self._exhausted]
-        while candidates:
-            topic = next_topic(candidates, self.history)
-            question = self.source.get(topic, difficulty_for(topic, self.history), set(self.seen))
-            if question is not None:
-                self.current = question
-                self.seen.add(question.prompt)
-                return question
-            self._exhausted.add(topic)
-            candidates.remove(topic)
+        """Choose topic and level adaptively and fetch a question; None if none are left.
+
+        Topics are tried in adaptive order for a question at their own level first; a
+        question from another level is used only when no topic has one at the right level.
+        """
+        for nearest in (False, True):
+            candidates = list(self.topics)
+            while candidates:
+                topic = next_topic(candidates, self.history)
+                level = difficulty_for(topic, self.history)
+                question = self.source.get(topic, level, set(self.seen), nearest=nearest)
+                if question is not None:
+                    self.current = question
+                    self.seen.add(question.prompt)
+                    return question
+                candidates.remove(topic)
         self.current = None
         return None
 
@@ -76,14 +83,16 @@ class QuizSession:
 
 
 class DemoQuestionSource:
-    """Serves unseen questions from a fixed bank, at the requested level or the nearest
-    one (ties go to the easier level)."""
+    """Serves unseen questions from a fixed bank at the requested level; with `nearest`,
+    falls back to the closest other level (ties go to the easier one)."""
 
     def __init__(self, questions: Sequence[Question]):
         self.questions = list(questions)
 
-    def get(self, topic: str, difficulty: int, seen: set[str]) -> Question | None:
+    def get(self, topic: str, difficulty: int, seen: set[str], *, nearest: bool = False) -> Question | None:
         pool = [q for q in self.questions if q.topic == topic and q.prompt not in seen]
+        if not nearest:
+            pool = [q for q in pool if q.difficulty == difficulty]
         if not pool:
             return None
         return min(pool, key=lambda q: (abs(q.difficulty - difficulty), q.difficulty))
@@ -96,8 +105,8 @@ class LLMQuestionSource:
         self.llm, self.course, self.context, self.batch = llm, course, context, batch
         self._buffer: dict[tuple[str, int], list[Question]] = {}
 
-    def get(self, topic: str, difficulty: int, seen: set[str]) -> Question | None:
-        key = (topic, difficulty)
+    def get(self, topic: str, difficulty: int, seen: set[str], *, nearest: bool = False) -> Question | None:
+        key = (topic, difficulty)  # always generated at the exact level, so `nearest` changes nothing
         buffered = [q for q in self._buffer.get(key, []) if q.prompt not in seen]
         if not buffered:
             buffered = generate_questions(

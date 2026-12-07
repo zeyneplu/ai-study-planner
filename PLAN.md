@@ -37,7 +37,7 @@ mock first, and skip to the next step if no key is available.
       Done when: the demo course with Mon 2h / Wed 2h / Sat 3h, 1.5h sessions from
       2027-01-18 has no early-exam warning; tests with hand-computed windows; the
       warning still fires when time really is too short.
-- [ ] 13. **Demo quiz stays at the right level.** When the demo bank has no unused
+- [x] 13. **Demo quiz stays at the right level.** When the demo bank has no unused
       question at the student's level for a topic, move to another topic before
       serving a different level. Done when: a test reproduces the "Heaps level 1 gets a
       level-3 question" case and passes.
@@ -251,11 +251,14 @@ choice are in "Decisions" below.
   topic and level, grounded in up to 8,000 characters of the uploaded files) and labels
   questions as AI-generated. Mock mode uses `DemoQuestionSource` over 30 hand-written
   questions (6 demo topics x 5 levels), labelled "written by hand ..., not AI-generated".
-- **Known demo limitation**: the demo bank has one question per topic and level. When
-  the question at the student's level has been used, the nearest unused level is served
-  (easier first on a tie) and labelled with its true level, so a struggling student can
-  be shown a harder question (seen in a browser run: Heaps at staircase level 1 got a
-  level-3 question). Live mode generates at the exact level. Open for the owner.
+- **Demo quiz levels** (step 13): the quiz tries every topic for a question at that
+  topic's own level before it accepts a question from another level
+  (`QuestionSource.get(..., nearest=True)` is the fallback). That alone did not help on
+  the real bank: with one question per level, nobody could answer two at a level, so
+  the fallback fired from question 8 (18 of the first 30 off-level in a replay). The
+  bank now has two questions per topic and level (60). Replay with a fixed seed: always
+  right, 0 of 30 off-level; right 70 % of the time, first off-level at question 24;
+  right 40 %, at question 22. Longer demo sessions still run out of easy questions.
 - **Persistence** (step 10): progress is a JSON file the user downloads and uploads
   again (no server-side storage, no accounts). It holds a format marker and version (1),
   the course, its source (demo or files), the answer history and the questions seen;

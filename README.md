@@ -7,7 +7,7 @@ difficulty rules are plain, tested Python.
 
 ## Status: read this first
 
-- **Without an `ANTHROPIC_API_KEY` the app runs on a hand-written demo course and 30
+- **Without an `ANTHROPIC_API_KEY` the app runs on a hand-written demo course and 60
   hand-written demo questions.** It still reads and shows your uploaded files, but it
   cannot turn them into a course, and it says so on the page ("Mock mode").
 - **The live AI path has never been run against the real Anthropic API.** Syllabus parsing
@@ -49,9 +49,10 @@ this is built yet; everything below describes the current version.
 
 ## Known limitations
 
-- **Demo questions:** the demo bank has one question per topic and level, so once a
-  topic's questions at the student's level are used, a question from the nearest other
-  level is shown (labelled with its real level).
+- **Demo questions:** the demo bank has two questions per topic and level (60 in all).
+  The quiz switches topic before it changes level, but a student who makes mistakes
+  uses up the easier questions after about 20 answers; from then on some questions come
+  from the nearest other level (labelled with their real level).
 - **Progress files** store the course and quiz history, not the study-time settings.
 - **Adaptive rule** is checked with unit tests and a simulation of made-up students
   (accuracy settled at 69-71% for mid-range abilities), not with real students.
@@ -93,7 +94,7 @@ pytest                    # the test suite (offline; no key needed)
 | `app_logic`, `app.py` | Streamlit page and the helpers behind it |
 
 Tests cover every module except the small status command (`python -m study_planner`),
-plus the page itself (Streamlit's `AppTest`), all offline: 148 tests at the time of
+plus the page itself (Streamlit's `AppTest`), all offline: 154 tests at the time of
 writing. GitHub Actions runs them on pushes to `main` and
 `build` and on pull requests, on Python 3.11 and 3.13, with a read-only token and no
 secrets.

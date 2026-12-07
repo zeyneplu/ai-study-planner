@@ -21,7 +21,7 @@ class Bank:
     def __init__(self, missing=()):
         self.requests, self.missing, self.count = [], set(missing), 0
 
-    def get(self, topic, difficulty, seen):
+    def get(self, topic, difficulty, seen, *, nearest=False):
         self.requests.append((topic, difficulty, set(seen)))
         if topic in self.missing:
             return None
@@ -114,12 +114,42 @@ def test_demo_source_returns_a_question_at_the_requested_level():
     assert src.get("A", 3, set()).difficulty == 3
 
 
-def test_demo_source_skips_seen_and_falls_back_to_the_nearest_level():
+def test_demo_source_gives_only_the_exact_level_unless_asked_for_nearest():
     l1, l3, l4 = make_q("A", 1), make_q("A", 3), make_q("A", 4)
     src = DemoQuestionSource([l1, l3, l4])
-    assert src.get("A", 3, {l3.prompt}).difficulty == 4    # |4-3| = 1 beats |1-3| = 2
-    assert src.get("A", 2, set()).difficulty == 1          # tie 1 vs 3: easier first
-    assert src.get("A", 3, {l1.prompt, l3.prompt, l4.prompt}) is None
+    assert src.get("A", 2, set()) is None
+    assert src.get("A", 3, {l3.prompt}) is None
+    assert src.get("A", 3, {l3.prompt}, nearest=True).difficulty == 4   # |4-3| = 1 beats |1-3| = 2
+    assert src.get("A", 2, set(), nearest=True).difficulty == 1         # tie 1 vs 3: easier first
+    assert src.get("A", 3, {l1.prompt, l3.prompt, l4.prompt}, nearest=True) is None
+
+
+def test_quiz_moves_to_another_topic_rather_than_change_level():
+    # The case seen in the browser: A's level-2 question is answered wrongly (A drops to
+    # level 1), its level-1 question is then used, and only a level-3 question is left
+    # for A. B still has a question at its own level (2), so B must come next.
+    bank = [make_q("A", 2), make_q("A", 1), make_q("A", 3), make_q("B", 2, 1), make_q("B", 2, 2)]
+    s = QuizSession(["A", "B"], DemoQuestionSource(bank))
+    asked = []
+    for choice in (0, 1, 1):           # A L2 wrong, B L2 right, A L1 right
+        q = s.next_question(); asked.append((q.topic, q.difficulty)); s.answer(choice)
+    assert asked == [("A", 2), ("B", 2), ("A", 1)]
+    q = s.next_question()              # A is weakest but has no level-1 question left
+    assert (q.topic, q.difficulty) == ("B", 2)
+
+
+def test_quiz_uses_the_nearest_level_only_when_no_topic_has_the_right_one():
+    s = QuizSession(["A"], DemoQuestionSource([make_q("A", 4)]))
+    assert s.next_question().difficulty == 4
+
+
+def test_a_topic_is_asked_again_once_its_level_has_questions():
+    # A has nothing at level 2, so B is asked first; A's level-3 question is not used
+    # while B has a level-2 one. After B's are gone, A comes back via the nearest level.
+    s = QuizSession(["A", "B"], DemoQuestionSource([make_q("A", 3), make_q("B", 2)]))
+    first = s.next_question(); s.answer(1)
+    second = s.next_question()
+    assert (first.topic, second.topic) == ("B", "A")
 
 
 # --- LLMQuestionSource ------------------------------------------------------------
@@ -165,3 +195,31 @@ def test_restored_session_continues_from_saved_history_and_seen():
     q = s.next_question()
     assert q.difficulty == 3                 # two correct answers already on record
     assert "old?" in bank.requests[0][2]     # saved questions are still avoided
+
+
+# --- Demo bank is large enough for the staircase ----------------------------------
+
+
+def test_demo_bank_has_two_questions_per_topic_and_level():
+    from collections import Counter
+
+    counts = Counter((q.topic, q.difficulty) for q in DEMO_QUESTIONS)
+    for topic in demo_course().topics:
+        for level in range(1, 6):
+            assert counts[(topic.name, level)] >= 2, (topic.name, level)
+
+
+def test_demo_question_prompts_are_unique():
+    prompts = [q.prompt for q in DEMO_QUESTIONS]
+    assert len(prompts) == len(set(prompts))     # "seen" tracking relies on this
+
+
+def test_a_student_who_answers_everything_right_never_gets_an_off_level_demo_question():
+    # Per topic: two right at level 2, 3, 4 and 5 = 8 questions; 6 topics = 48 questions.
+    from study_planner.adaptive import difficulty_for
+
+    s = QuizSession([t.name for t in demo_course().topics], DemoQuestionSource(DEMO_QUESTIONS))
+    for _ in range(48):
+        q = s.next_question()
+        assert q.difficulty == difficulty_for(q.topic, s.history), (q.topic, q.difficulty)
+        s.answer(q.answer_index)

@@ -80,7 +80,7 @@ Priority: **Must** (needed for v2 to count as done), **Should** (strongly wanted
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| FR-8 | **Study plan**: dated sessions that fit the availability, with session types (learn, practice, review, checkpoint) chosen from the preferred methods. Time before each assessment goes first to the topics it covers. Spaced review sessions revisit earlier topics. Every assessment is preceded by a checkpoint. | Must | partial (dated sessions by weight and deadline; known early-exam gap; no session types, spacing or checkpoints) |
+| FR-8 | **Study plan**: dated sessions that fit the availability, with session types (learn, practice, review, checkpoint) chosen from the preferred methods. Time before each assessment goes first to the topics it covers. Spaced review sessions revisit earlier topics. Every assessment is preceded by a checkpoint. | Must | partial (dated sessions by weight within deadline windows; no session types, spacing or checkpoints) |
 | FR-9 | **Checkpoint quizzes** at the end of each topic block and before each assessment: 5–8 questions mixing multiple choice, short answer and homework-style problems, generated from that topic's evidence (slides and past assignments). Every question cites its sources. | Must | partial (adaptive MCQ per topic, not grounded in sources, no checkpoints) |
 | FR-10 | **Question verification**: each generated question is answered independently by a second model call without seeing the key; disagreements are regenerated or dropped, and the drop rate is recorded. | Must | new |
 | FR-11 | **Short-answer grading** against a rubric written with the question; the student sees the rubric, the grade and the reasoning, and can flag a grade they disagree with. | Should | new |
@@ -106,7 +106,7 @@ Priority: **Must** (needed for v2 to count as done), **Should** (strongly wanted
 
 | ID | Requirement | Priority | Status |
 |---|---|---|---|
-| FR-18 | **Works without an API key** on a built-in demo course (syllabus, slides and an assignment as files) with hand-written extraction, questions and grading examples, all labelled as demo content on screen. | Must | partial (demo course + 30 demo questions) |
+| FR-18 | **Works without an API key** on a built-in demo course (syllabus, slides and an assignment as files) with hand-written extraction, questions and grading examples, all labelled as demo content on screen. | Must | partial (demo course + 60 demo questions) |
 
 ---
 

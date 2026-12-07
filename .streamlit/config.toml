@@ -1,0 +1,17 @@
+# Look of the app. Colours match the stylesheet in src/study_planner/ui.py.
+[theme]
+base = "light"
+primaryColor = "#35308a"
+backgroundColor = "#fbf8f3"
+secondaryBackgroundColor = "#f4efe6"
+textColor = "#1e2233"
+borderColor = "#e8e1d5"
+# Font files are loaded by the stylesheet (Google Fonts); these are the family names.
+font = "'DM Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+headingFont = "Fraunces, 'Iowan Old Style', 'Palatino Linotype', Georgia, serif"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

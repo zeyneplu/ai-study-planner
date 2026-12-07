@@ -5,6 +5,14 @@ adaptive multiple-choice quiz whose difficulty follows the student's answers. Cl
 the Anthropic SDK) reads the syllabus and writes the questions; the scheduling and the
 difficulty rules are plain, tested Python.
 
+![Landing page](docs/screenshots/landing.png)
+
+| Week view of the plan | Adaptive quiz |
+|---|---|
+| ![Plan](docs/screenshots/plan.png) | ![Quiz](docs/screenshots/quiz.png) |
+
+Screenshots are of the built-in demo course, running without an API key.
+
 ## Status: read this first
 
 - **Without an `ANTHROPIC_API_KEY` the app runs on a hand-written demo course and 60
@@ -98,10 +106,11 @@ pytest                    # the test suite (offline; no key needed)
 | `calendar_export` | The plan as an iCalendar (`.ics`) file |
 | `evals` | Scores syllabus parsing against labelled syllabi, with cost and a spending cap |
 | `demo` | Demo course and hand-written demo questions |
+| `ui` | Stylesheet and the HTML components of the page (week view, cards, bars), unit-tested |
 | `app_logic`, `app.py` | Streamlit page and the helpers behind it |
 
 Tests cover every module except the small status command (`python -m study_planner`),
-plus the page itself (Streamlit's `AppTest`), all offline: 198 tests at the time of
+plus the page itself (Streamlit's `AppTest`), all offline: 220 tests at the time of
 writing. GitHub Actions runs them on pushes to `main` and
 `build` and on pull requests, on Python 3.11 and 3.13, with a read-only token and no
 secrets.

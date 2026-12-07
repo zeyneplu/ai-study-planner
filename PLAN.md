@@ -71,6 +71,11 @@ mock first, and skip to the next step if no key is available.
       instructions for importing into a separate Google calendar that can be switched on
       and off. Done when: the file parses with an independent iCalendar parser and the
       tests check times, stacking, escaping, folding and ids.
+- [x] 16b2. **Interface redesign** (owner request). Own visual identity instead of the
+      default Streamlit look: landing screen, sidebar for the week's hours, course header
+      with stat cards, four tabs (Course, Plan, Quiz, Save & export), week-by-week
+      calendar view, hours-per-topic bars, assessment timeline, question cards, progress
+      panel. Checked in a real browser at desktop and phone width.
 - [ ] 16c. **Several courses** (FR-17). A course list in the session: add a course from
       its own files (or the demo), switch, remove; each course keeps its own plan, quiz
       and progress. Progress file version 2 holds all courses; version 1 files still load
@@ -323,6 +328,18 @@ choice are in "Decisions" below.
   distractor dates such as holidays). Known weakness: text written by a model is
   probably easier for a model to read than real syllabi, so scores on this set are an
   upper estimate until real syllabi are added.
+- **Interface** (16b2): still Streamlit, restyled. `study_planner.ui` holds the
+  stylesheet and pure functions that return HTML for each component, so structure,
+  numbers and escaping are unit-tested; all text from files or the model is escaped
+  before it reaches markup. Palette: warm paper background, indigo brand, amber as the
+  one highlight; Fraunces for headings and DM Sans for text (loaded from Google Fonts,
+  with system fallbacks offline). Topic colours are a fixed eight-colour categorical
+  palette checked with a colour-vision-deficiency validator, assigned in topic order
+  and never cycled (later topics share a neutral); because four of the eight are below
+  3:1 contrast on white, every coloured mark also carries the topic name and the full
+  table remains available. Good/bad feedback colours are reserved for feedback and
+  always come with an icon and a word. Cards are bordered containers with keys starting
+  `card_`, which the stylesheet targets. Light theme only. Requires Streamlit 1.68+.
 - **Calendar export** (16b): `calendar_export.plan_to_ics` writes RFC 5545 by hand (no
   runtime dependency); `icalendar` is a dev-only dependency used by the tests as an
   independent parser. Session times are floating local times; one start time for every

@@ -50,9 +50,10 @@ mock first, and skip to the next step if no key is available.
       latency, and `python -m study_planner.evals`. Prompts move into versioned files.
       Done when: scorers are unit-tested with hand-computed scores and a full run works
       offline on the mock with the demo course as a one-item dataset.
-- [ ] 15. **Labelled syllabi.** 8-10 syllabi with hand labels (topics, assessments,
-      dates, weights) under `evals/data/`. Needs the owner to supply or approve the
-      sources; until then, 2 sample items written by hand.
+- [x] 15. **Labelled syllabi.** Six synthetic syllabi with exact labels under
+      `evals/data/` (AI course in tables, statistics in prose, OS by week number, biology
+      as PDF-extracted text, a very short economics outline, history with day-first
+      dates). Still wanted: real syllabi, starting with the owner's CS 4365 file.
 - [ ] 16. **[key] v1 baseline.** Run the current parser on the labelled set; write
       `docs/EVAL.md` with the scores, cost and latency; update the README's
       "unmeasured" lines with the real numbers.
@@ -285,6 +286,13 @@ choice are in "Decisions" below.
   spend so far plus the dearest item so far would pass the cap. Prompts stay in their
   modules with a `PROMPT_VERSION` constant recorded in every report, instead of being
   moved into separate files as first planned (less churn, same traceability).
+- **Evaluation data** (step 15): the six syllabi are written for this project, not
+  copied from real courses, so nothing third-party is republished and the labels are
+  exact. Each one stresses something different (tables, prose, week numbers, PDF line
+  breaks, US and day-first dates, undated assessments that must not get invented dates,
+  distractor dates such as holidays). Known weakness: text written by a model is
+  probably easier for a model to read than real syllabi, so scores on this set are an
+  upper estimate until real syllabi are added.
 - **Accuracy is unmeasured**: all parsing tests use hand-written model replies. How well
   the real model extracts real syllabi has not been measured (needs the API key).
 - **Test gate**: the Stop hook exits 0 immediately when `stop_hook_active` is true (no

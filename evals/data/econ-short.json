@@ -1,0 +1,6 @@
+{"id": "econ-short", "description": "Economics; very short syllabus; topics as chapter ranges; five assessments on one line each with abbreviated months", "synthetic": true,
+ "expected": {"topics": ["Scarcity, opportunity cost and trade", "Supply and demand", "Elasticity", "Consumer and producer surplus; taxes", "Costs of production and perfect competition", "Monopoly and oligopoly", "Externalities and public goods"],
+  "assessments": [
+   {"title": "Quiz 1", "due": "2028-02-03", "weight": 10}, {"title": "Quiz 2", "due": "2028-03-02", "weight": 10},
+   {"title": "Midterm", "due": "2028-03-16", "weight": 30}, {"title": "Quiz 3", "due": "2028-04-13", "weight": 10},
+   {"title": "Final", "due": "2028-05-11", "weight": 40}]}}

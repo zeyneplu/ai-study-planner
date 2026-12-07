@@ -170,3 +170,17 @@ def test_run_continues_while_the_next_item_still_fits(tmp_path):
         write_item(tmp_path, name)
     report = evals.run(evals.load_dataset(tmp_path), MeteredLLM([json.dumps(GOOD)] * 3), max_usd=4.0)
     assert [r["id"] for r in report["items"]] == ["a", "b"] and report["skipped_for_budget"] == ["c"]
+
+
+def test_shipped_dataset_is_well_formed():
+    from datetime import date
+    from pathlib import Path
+
+    folder = Path(__file__).parents[1] / "evals" / "data"
+    items = evals.load_dataset(folder)
+    assert len(items) >= 6
+    for item in items:
+        assert (folder / f"{item.id}.md").exists(), item.id          # id matches the file name
+        assert 4 <= len(item.expected["topics"]) <= 15
+        for a in item.expected["assessments"]:
+            date.fromisoformat(a["due"])                              # labels use ISO dates

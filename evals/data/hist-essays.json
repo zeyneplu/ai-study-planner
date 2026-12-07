@@ -1,0 +1,5 @@
+{"id": "hist-essays", "description": "History (non-STEM); numbered themes; day/month/year dates where reading day-first matters (08/10 is 8 October); a released-on date that is not the due date; participation without a date", "synthetic": true,
+ "expected": {"topics": ["The world before 1914 and the origins of the First World War", "The First World War and the peace settlements", "The Russian Revolution and the Soviet state", "Fascism and National Socialism", "The Second World War and the Holocaust", "The Cold War in Europe", "Decolonisation", "European integration and 1989"],
+  "assessments": [
+   {"title": "Source commentary", "due": "2027-10-08", "weight": 15}, {"title": "Essay 1", "due": "2027-11-05", "weight": 30},
+   {"title": "Essay 2", "due": "2027-12-03", "weight": 30}, {"title": "Take-home examination", "due": "2027-12-13", "weight": 15}]}}

@@ -1,0 +1,5 @@
+{"id": "stats-prose", "description": "Statistics course written entirely as prose; topics embedded in sentences; weights as words ('a quarter', 'the remaining 25%'); distractor dates (drop deadline, accommodations); weekly problem sets without dates", "synthetic": true,
+ "expected": {"topics": ["Descriptive statistics", "Probability", "Random variables and the normal distribution", "Sampling distributions and the central limit theorem", "Confidence intervals", "Hypothesis testing", "Simple linear regression"],
+  "assessments": [
+   {"title": "First test", "due": "2028-02-24", "weight": 25}, {"title": "Second test", "due": "2028-04-06", "weight": 25},
+   {"title": "Data analysis project", "due": "2028-04-27", "weight": 10}, {"title": "Final examination", "due": "2028-05-09", "weight": 25}]}}

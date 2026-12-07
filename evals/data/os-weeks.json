@@ -1,0 +1,5 @@
+{"id": "os-weeks", "description": "Operating systems; outline by week number in plain text; day-month-year dates; two assessments explicitly without a date (Lab 4, final) that must not be given invented dates", "synthetic": true,
+ "expected": {"topics": ["OS structure and system calls", "Processes and threads", "CPU scheduling", "Synchronization", "Deadlocks", "Memory management and virtual memory", "File systems", "I/O and storage devices", "Protection and security"],
+  "assessments": [
+   {"title": "Lab 1", "due": "2027-09-10", "weight": 10}, {"title": "Lab 2", "due": "2027-10-01", "weight": 10},
+   {"title": "Midterm", "due": "2027-10-14", "weight": 25}, {"title": "Lab 3", "due": "2027-11-05", "weight": 10}]}}

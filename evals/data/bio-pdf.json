@@ -1,0 +1,6 @@
+{"id": "bio-pdf", "description": "Biology; text as extracted from a PDF with page headers, hyphenated line breaks and column layout; US month/day/year dates; holidays as distractor dates", "synthetic": true,
+ "expected": {"topics": ["The chemistry of life", "Cell structure and membranes", "Energy and metabolism", "Cell division: mitosis and meiosis", "Mendelian genetics and inheritance", "DNA structure, replication and gene expression", "Biotechnology"],
+  "assessments": [
+   {"title": "Exam 1", "due": "2027-09-21", "weight": 15}, {"title": "Exam 2", "due": "2027-10-19", "weight": 15},
+   {"title": "Exam 3", "due": "2027-11-16", "weight": 15}, {"title": "Lab notebook", "due": "2027-12-02", "weight": 10},
+   {"title": "Final exam", "due": "2027-12-09", "weight": 25}]}}

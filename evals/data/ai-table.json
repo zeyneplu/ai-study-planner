@@ -1,0 +1,7 @@
+{"id": "ai-table", "description": "AI course; schedule and grading as Markdown tables; dates without a year (year only in the title); exam dates inside table cells; a no-class distractor date", "synthetic": true,
+ "expected": {"topics": ["Intelligent agents", "Uninformed and informed search", "Adversarial search and games", "Constraint satisfaction problems", "Propositional and first-order logic", "Probabilistic reasoning and Bayesian networks", "Markov decision processes and reinforcement learning", "Introduction to machine learning"],
+  "assessments": [
+   {"title": "Homework 1", "due": "2027-09-18", "weight": 8}, {"title": "Homework 2", "due": "2027-10-02", "weight": 8},
+   {"title": "Midterm 1", "due": "2027-10-07", "weight": 20}, {"title": "Homework 3", "due": "2027-10-30", "weight": 8},
+   {"title": "Midterm 2", "due": "2027-11-11", "weight": 20}, {"title": "Homework 4", "due": "2027-11-20", "weight": 8},
+   {"title": "Final exam", "due": "2027-12-14", "weight": 28}]}}

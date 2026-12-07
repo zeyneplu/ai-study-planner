@@ -58,7 +58,7 @@ def test_mock_mode_reads_uploads_but_does_not_pretend_to_parse_them(mock_mode):
     assert not any(b.key == "parse" for b in at.button)    # no parse button without a key
 
 
-def test_demo_course_shows_course_plan_and_early_exam_warning(mock_mode):
+def test_demo_course_shows_course_and_plan_without_warnings(mock_mode):
     at = run_app()
     at.button(key="demo").click().run()
     assert "built-in demo" in texts(at.info)
@@ -67,7 +67,17 @@ def test_demo_course_shows_course_plan_and_early_exam_warning(mock_mode):
     assert "CS 201" in texts(at.subheader) + texts(at.markdown)
     plan = next(d.value for d in at.dataframe if "Date" in d.value.columns)
     assert len(plan) == 100 and set(plan.columns) >= {"Date", "Topic", "Hours"}
-    assert "Trees and BSTs" in texts(at.warning) and "Midterm" in texts(at.warning)
+    assert texts(at.warning).count("session(s) before") == 0
+
+
+def test_plan_warning_is_shown_when_the_midterm_is_too_close(mock_mode):
+    # Starting on 2027-03-01 leaves 8 sessions before the 03-10 midterm for three topics.
+    at = run_app()
+    at.button(key="demo").click().run()
+    set_sample_availability(at)
+    at.date_input(key="start").set_value(date(2027, 3, 1)).run()
+    assert not at.exception
+    assert "Trees and BSTs" in texts(at.warning) and "Midterm exam" in texts(at.warning)
 
 
 def test_start_after_last_assessment_shows_an_error_not_a_crash(mock_mode):

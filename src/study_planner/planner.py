@@ -8,10 +8,12 @@ Plain, deterministic code (no LLM), so a plan is reproducible and testable:
 2. Allocation: slots are shared between topics in proportion to topic weight
    (largest-remainder rounding; ties go to the earlier topic). If there are at least as
    many slots as topics, every topic gets at least one.
-3. Order: topics are studied in order of their earliest assessment deadline, then
-   teaching order, filling the slots chronologically.
-4. Warnings: a topic whose sessions run into or past the due date of an assessment
-   covering it, or a topic that got no time at all, is reported in `warnings`.
+3. Deadlines: topics are grouped by their first assessment still ahead and handled in
+   deadline order. A group gets its share by weight, unless fewer slots exist before
+   its assessment: then it gets all of those (split by weight within the group) and
+   later topics share what is left. No topic is scheduled on or after its assessment.
+4. Warnings: a topic that gets under 75 % of its share by weight before its assessment,
+   or no time at all, is reported in `warnings`.
 """
 
 from __future__ import annotations
@@ -21,6 +23,8 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from .syllabus import Assessment, Course
+
+SHORTFALL_WARNING = 0.75  # warn when a topic gets less than this share of its weight-based time
 
 
 @dataclass(frozen=True)
@@ -101,32 +105,44 @@ def build_plan(course: Course, avail: Availability) -> StudyPlan:
         raise ValueError(f"There is no study time between {avail.start} and {end}.")
 
     names = [t.name for t in course.topics]
-    counts = _allocate([t.weight for t in course.topics], len(slots))
+    weights = [t.weight for t in course.topics]
+    fair = _allocate(weights, len(slots))  # each topic's share by weight over the whole period
 
+    # A topic's deadline is its first assessment still ahead; topics without one run to the end.
+    upcoming = sorted((a for a in course.assessments if a.due > avail.start), key=lambda a: a.due)
     first_due: dict[str, Assessment] = {}
-    for a in sorted(course.assessments, key=lambda a: a.due):
+    for a in upcoming:
         for name in a.topics:
             first_due.setdefault(name, a)
-
-    order = sorted(range(len(names)), key=lambda i: (first_due[names[i]].due if names[i] in first_due else end, i))
+    groups: dict[date, list[int]] = {}
+    for i, name in enumerate(names):
+        deadline = min(first_due[name].due, end) if name in first_due else end
+        groups.setdefault(deadline, []).append(i)
 
     sessions: list[StudySession] = []
     warnings: list[str] = []
     cursor = 0
-    for i in order:
-        name = names[i]
-        if counts[i] == 0:
-            warnings.append(f"Topic {name!r} gets no study time: there are fewer sessions than topics.")
-            continue
-        mine = slots[cursor : cursor + counts[i]]
-        cursor += counts[i]
-        sessions.extend(StudySession(day=d, topic=name, hours=h) for d, h in mine)
-        due = first_due.get(name)
-        if due is not None and mine[-1][0] >= due.due:
-            on_time = sum(1 for d, _ in mine if d < due.due)
-            warnings.append(
-                f"Topic {name!r} needs {len(mine)} session(s) but only {on_time} fit before "
-                f"{due.title!r} on {due.due.isoformat()}."
-            )
-    sessions.sort(key=lambda s: s.day)  # stable: same-day sessions keep topic order
+    unplaced = list(range(len(names)))
+    for deadline in sorted(groups):
+        group = groups[deadline]
+        rest = _allocate([weights[i] for i in unplaced], len(slots) - cursor)
+        wanted = [rest[unplaced.index(i)] for i in group]
+        before_deadline = sum(1 for day, _ in slots[cursor:] if day < deadline)
+        capped = sum(wanted) > before_deadline
+        counts = _allocate([weights[i] for i in group], before_deadline) if capped else wanted
+        for i, count in zip(group, counts):
+            name, due = names[i], first_due.get(names[i])
+            mine = slots[cursor : cursor + count]
+            cursor += count
+            sessions.extend(StudySession(day=d, topic=name, hours=h) for d, h in mine)
+            if count == 0 and capped and due is not None:
+                warnings.append(f"Topic {name!r} gets no study time before {due.title!r} on {due.due.isoformat()}.")
+            elif count == 0:
+                warnings.append(f"Topic {name!r} gets no study time: there are fewer sessions than topics.")
+            elif capped and due is not None and count < SHORTFALL_WARNING * fair[i]:
+                warnings.append(
+                    f"Topic {name!r} gets {count} session(s) before {due.title!r} on "
+                    f"{due.due.isoformat()}; its share by weight would be {fair[i]}."
+                )
+        unplaced = [i for i in unplaced if i not in group]
     return StudyPlan(sessions=sessions, warnings=warnings)

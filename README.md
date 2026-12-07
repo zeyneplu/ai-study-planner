@@ -36,8 +36,9 @@ this is built yet; everything below describes the current version.
    (pydantic) and retried once if invalid. Without a key, a built-in demo course
    (CS 201, Data Structures and Algorithms) can be loaded instead, labelled as the demo.
 3. **Plan study time.** Enter a start date, hours per weekday and session length. The
-   planner splits sessions between topics by weight, studies topics in order of their
-   first assessment, and warns when a topic cannot be finished before its assessment.
+   planner splits sessions between topics by weight, gives the time before each
+   assessment to the topics it covers, and warns when that leaves a topic well short
+   of its share.
 4. **Quiz adaptively.** One multiple-choice question at a time, with feedback and an
    explanation. Each topic has a level from 1 to 5: two right answers in a row move it
    up, a wrong answer moves it down. Unquizzed topics come first, then the weakest.
@@ -48,10 +49,6 @@ this is built yet; everything below describes the current version.
 
 ## Known limitations
 
-- **Early exams:** study time is spread by weight over the whole term, so topics on an
-  early exam can run past it. The demo course shows this as a warning ("Trees and BSTs
-  needs 15 sessions but only 12 fit before the midterm" with Mon 2h, Wed 2h, Sat 3h,
-  1.5h sessions from 2027-01-18).
 - **Demo questions:** the demo bank has one question per topic and level, so once a
   topic's questions at the student's level are used, a question from the nearest other
   level is shown (labelled with its real level).
@@ -96,7 +93,7 @@ pytest                    # the test suite (offline; no key needed)
 | `app_logic`, `app.py` | Streamlit page and the helpers behind it |
 
 Tests cover every module except the small status command (`python -m study_planner`),
-plus the page itself (Streamlit's `AppTest`), all offline: 144 tests at the time of
+plus the page itself (Streamlit's `AppTest`), all offline: 148 tests at the time of
 writing. GitHub Actions runs them on pushes to `main` and
 `build` and on pull requests, on Python 3.11 and 3.13, with a read-only token and no
 secrets.

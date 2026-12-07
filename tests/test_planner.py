@@ -93,10 +93,10 @@ def test_course_without_assessments_needs_an_end_date():
         build_plan(no_exams, Availability(start=date(2027, 2, 1), hours_by_weekday={MON: 2}))
 
 
-def test_a_topic_due_earlier_is_studied_first_even_if_taught_later():
-    # Midterm on 02-10 covers C (taught last), so C's 7 slots come first:
-    # 02-01 x2, 02-03 x2, 02-08 x2, 02-10 x1 -> but 02-10 is the midterm day itself, which
-    # is too late, so a warning is expected; then A and B follow.
+def test_time_before_an_early_exam_goes_to_its_topics_first():
+    # Midterm on 02-10 covers C (taught last, weight 2). By weight C's share is 7 of 14
+    # slots, but only 6 slots come before 02-10 (02-01, 02-03, 02-08, two each). C gets
+    # all 6 (86 % of its share, so no warning); A and B split the other 8 evenly.
     swapped = Course.model_validate({
         "title": "Swapped",
         "topics": [{"name": "A", "weight": 1}, {"name": "B", "weight": 1}, {"name": "C", "weight": 2}],
@@ -106,7 +106,42 @@ def test_a_topic_due_earlier_is_studied_first_even_if_taught_later():
         ],
     })
     plan = build_plan(swapped, AVAIL)
-    assert plan.sessions[0].topic == "C"
-    assert by_topic(plan, "C")[-1] == date(2027, 2, 10)
+    assert by_topic(plan, "C") == [date(2027, 2, d) for d in (1, 1, 3, 3, 8, 8)]
+    assert plan.hours_by_topic() == {"A": 4, "B": 4, "C": 6}
     assert by_topic(plan, "A")[0] == date(2027, 2, 10)
-    assert len(plan.warnings) == 1 and "C" in plan.warnings[0]
+    assert plan.warnings == []
+
+
+def test_short_time_before_an_exam_is_split_by_weight_and_warned_about():
+    # Midterm on 02-10 covers A (weight 1) and B (weight 3); C (weight 1) is on the final.
+    # Shares by weight of 14 slots: 2.8, 8.4, 2.8 -> A3, B8, C3. Only 6 slots precede the
+    # midterm: split 1:3 -> 1.5, 4.5 -> A2, B4. Both are under 75 % of their share
+    # (2 < 2.25, 4 < 6), so both are warned about. C gets the remaining 8.
+    course_ = Course.model_validate({
+        "title": "Tight",
+        "topics": [{"name": "A", "weight": 1}, {"name": "B", "weight": 3}, {"name": "C", "weight": 1}],
+        "assessments": [
+            {"title": "Midterm", "kind": "exam", "due": "2027-02-10", "topics": ["A", "B"]},
+            {"title": "Final", "kind": "exam", "due": "2027-02-24", "topics": ["C"]},
+        ],
+    })
+    plan = build_plan(course_, AVAIL)
+    assert plan.hours_by_topic() == {"A": 2, "B": 4, "C": 8}
+    assert max(by_topic(plan, "A") + by_topic(plan, "B")) == date(2027, 2, 8)
+    assert len(plan.warnings) == 2
+    assert all("Midterm" in w for w in plan.warnings)
+
+
+def test_no_session_for_a_topic_falls_on_or_after_its_assessment():
+    plan = build_plan(course(midterm_due="2027-02-02"), AVAIL)
+    assert max(by_topic(plan, "A")) < date(2027, 2, 2)
+
+
+def test_demo_course_plan_has_no_early_exam_warning():
+    from study_planner.demo import demo_course
+
+    avail = Availability(start=date(2027, 1, 18), hours_by_weekday={MON: 2, WED: 2, 5: 3}, session_hours=1.5)
+    plan = build_plan(demo_course(), avail)
+    assert plan.warnings == []
+    midterm_topics = {"Asymptotic analysis", "Linked lists, stacks and queues", "Trees and BSTs"}
+    assert max(s.day for s in plan.sessions if s.topic in midterm_topics) < date(2027, 3, 10)

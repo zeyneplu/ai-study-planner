@@ -32,7 +32,7 @@ mock first, and skip to the next step if no key is available.
 
 ### Phase A: close the known v1 gaps
 
-- [ ] 12. **Deadline-window allocation** (FR-8). The time before each assessment goes to
+- [x] 12. **Deadline-window allocation** (FR-8). The time before each assessment goes to
       the topics it covers, by weight; later topics share the rest.
       Done when: the demo course with Mon 2h / Wed 2h / Sat 3h, 1.5h sessions from
       2027-01-18 has no early-exam warning; tests with hand-computed windows; the
@@ -198,11 +198,14 @@ choice are in "Decisions" below.
   assessment deadline, then teaching order. Allocation counts sessions, not hours, so a
   shorter last-of-day session counts as a full one. No review sessions yet; review is
   meant to come from the adaptive quizzes (steps 6-7).
-- **Known limitation, open for the owner**: weight is spread over the whole term, so when
-  an early exam covers several topics they can run past it. On the sample syllabus
-  (Mon 2h, Wed 2h, Sat 3h, 1.5h sessions) "Trees and BSTs" gets 15 sessions, only 12
-  before the midterm. The plan reports this as a warning. A fix (allocating the time
-  before each deadline to the topics due then) is proposed as a possible step 5a.
+- **Deadline windows** (step 12, replaces the v1 early-exam limitation): topics are
+  grouped by their first assessment still ahead (past assessments are ignored) and
+  handled in deadline order. A group gets its weight-based share unless fewer sessions
+  exist before its assessment; then it gets all of them, split by weight, and the
+  remaining topics share what is left. No topic is scheduled on or after its assessment.
+  A warning is shown only when a topic gets under 75 % of its weight-based share
+  (threshold `SHORTFALL_WARNING`, a judgement call) or no time at all. On the demo
+  course with the sample availability the plan now has no warning.
 - **Quiz generation** (step 6): `generate_questions` asks for n (1-10) multiple-choice
   questions on one topic at difficulty 1-5; each level has a one-line rubric in the
   prompt (1 recall ... 5 evaluation). Questions have exactly 4 distinct options. Topic

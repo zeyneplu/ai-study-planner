@@ -7,7 +7,7 @@ grounded in the course material, all adapting to logged time and quiz results.
 
 ## How to work (unchanged from v1)
 
-- One step per turn. Each step is a small, runnable, tested increment, written test
+- One step at a time, one commit per step. Each step is a small, runnable, tested increment, written test
   first (`.claude/skills/test-driven-development`) and verified before it is called done
   (`.claude/skills/verification-before-completion`). Tick it here when done.
 - Work on branch `build` only; commit and push after every step; no pull requests.
@@ -134,10 +134,15 @@ mock first, and skip to the next step if no key is available.
 - [ ] 34. **Dogfooding report.** The owner uses the app on a real course for 3+ weeks
       and logs time; `docs/EVAL.md` gets estimate-vs-actual error before and after pace
       calibration. Needs the owner.
-- [ ] 35. **Portfolio README.** Problem, approach, architecture diagram, the division
+- [ ] 35. **Bring your own key** (FR-19). Session-only key field (password input) with
+      the safeguards in FR-19; `ant auth login` credentials accepted when no key is set;
+      spend-limit advice and data notice on the page. Done when: tests show the key
+      reaches the client, is absent from exports, logs and cached state, and that one
+      session's key is not visible to another.
+- [ ] 36. **Portfolio README.** Problem, approach, architecture diagram, the division
       of labour table, measured results with dates, a short demo recording, honest
-      limitations. CI actions pinned to commit SHAs. Deployment only if the owner
-      decides for it (open question 4).
+      limitations. CI actions pinned to commit SHAs. Any public demo runs in no-key demo
+      mode only (owner decision, 2026-12-06).
 
 ## v1 (done)
 
@@ -285,4 +290,4 @@ choice are in "Decisions" below.
   Needed for steps 16, 21 and 30, and for real course setup.
 - Answers to the open questions in docs/REQUIREMENTS.md section 8: budget, which real
   course to dogfood (step 34), sources for the 8-10 evaluation syllabi (step 15),
-  deployment or local-only (step 35), and when to merge `build` into `main`.
+  and when to merge `build` into `main`.

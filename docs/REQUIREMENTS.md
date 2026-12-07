@@ -96,6 +96,12 @@ Priority: **Must** (needed for v2 to count as done), **Should** (strongly wanted
 | FR-16 | **Save, load and export**: progress file (versioned JSON, older versions still load), plan as Markdown, plan as calendar file (`.ics`). | Must | partial (JSON v1, Markdown) |
 | FR-17 | **Several courses at once**, with one combined weekly load. | Could | new |
 
+### Keys and access
+
+| ID | Requirement | Priority | Status |
+|---|---|---|---|
+| FR-19 | **Local-first, bring your own key.** The app is meant to run on the student's own machine with their own Anthropic credentials (API key in `.env`, or the `ant auth login` browser sign-in). The page also accepts a key pasted for the current session. Safeguards: the key lives only in that browser session's state, is never logged, cached, written to disk or included in any export; the field is a password input; the page advises a dedicated key with a spend limit and says that document text is sent to the Anthropic API. A hosted demo, if any, runs in no-key demo mode and never uses the owner's key. | Should | new |
+
 ### Demo mode
 
 | ID | Requirement | Priority | Status |
@@ -198,7 +204,7 @@ goals: if one is missed, the report says so and the next step addresses it.
 
 ## 8. Scope
 
-**In scope for v2:** FR-1 to FR-16 and FR-18, the evaluation harness, a portfolio-quality
+**In scope for v2:** FR-1 to FR-16, FR-18 and FR-19, the evaluation harness, a portfolio-quality
 README with an architecture diagram and measured results.
 
 **Out of scope (for now):** accounts and multi-user hosting, LMS integrations (Canvas,
@@ -210,8 +216,8 @@ students.
 1. API key and monthly budget for development and evaluation runs.
 2. Which real course(s) to use this term for dogfooding and time logging.
 3. Source of the 8–10 evaluation syllabi (own courses, public university pages).
-4. Public deployment (e.g. Streamlit Community Cloud, each user bringing their own key)
-   or local-only.
+4. ~~Public deployment or local-only~~ Decided 2026-12-06: local-first with bring-your-own-key
+   (FR-19); any public demo runs in no-key demo mode only.
 5. Merge v1 into `main` now, or after phase A of the roadmap.
 
 ---

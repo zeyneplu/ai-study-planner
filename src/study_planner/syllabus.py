@@ -64,6 +64,9 @@ class SyllabusParseError(ValueError):
     """The LLM did not produce a valid Course, even after a retry."""
 
 
+# About 50,000 tokens. Larger inputs are refused instead of silently truncated or billed.
+MAX_INPUT_CHARS = 200_000
+
 PROMPT_VERSION = "syllabus-v3"  # change whenever SYSTEM_PROMPT or the Course schema changes
 
 SYSTEM_PROMPT = """You extract structured course information from university syllabi.
@@ -90,6 +93,11 @@ def parse_syllabus(text: str, llm: LLMClient, *, reference: str | None = None) -
     """
     if not text.strip():
         raise ValueError("Syllabus text is empty.")
+    if len(text) > MAX_INPUT_CHARS:
+        raise ValueError(
+            f"The course text is too long to send in one go ({len(text):,} characters; the limit is "
+            f"{MAX_INPUT_CHARS:,}). Upload the syllabus on its own, without slides or textbook chapters."
+        )
     system = SYSTEM_PROMPT.format(schema=json.dumps(Course.model_json_schema()))
     if reference and reference.strip():
         readings = (

@@ -223,3 +223,17 @@ def test_a_student_who_answers_everything_right_never_gets_an_off_level_demo_que
         q = s.next_question()
         assert q.difficulty == difficulty_for(q.topic, s.history), (q.topic, q.difficulty)
         s.answer(q.answer_index)
+
+
+# --- review fix: generated questions are checked against what was already seen -----
+
+
+def test_llm_source_skips_a_generated_question_the_student_has_seen():
+    llm = MockLLM([reply("old?", "new 1?", "new 2?")])
+    q = LLMQuestionSource(llm, course="C").get("Graphs", 2, {"old?"})
+    assert q.prompt == "new 1?"
+
+
+def test_llm_source_returns_none_when_the_model_only_repeats_itself():
+    llm = MockLLM([reply("a?", "b?", "c?")])
+    assert LLMQuestionSource(llm, course="C").get("Graphs", 2, {"a?", "b?", "c?"}) is None

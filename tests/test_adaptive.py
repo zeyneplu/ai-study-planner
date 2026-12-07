@@ -5,9 +5,13 @@ import pytest
 from study_planner.adaptive import Answer, difficulty_for, next_topic, progress
 
 
-def answers(topic, pattern, difficulty=2):
-    """'CCW' -> correct, correct, wrong on `topic`."""
-    return [Answer(topic=topic, difficulty=difficulty, correct=c == "C") for c in pattern]
+def answers(topic, pattern):
+    """'CCW' -> correct, correct, wrong on `topic`, each asked at the topic's level at
+    that moment, as a real quiz session does."""
+    history = []
+    for c in pattern:
+        history.append(Answer(topic=topic, difficulty=difficulty_for(topic, history), correct=c == "C"))
+    return history
 
 
 # --- difficulty_for: 2-up / 1-down staircase, start 2, range 1-5 -----------------
@@ -95,3 +99,28 @@ def test_next_topic_needs_at_least_one_topic():
 def test_answer_difficulty_must_be_1_to_5():
     with pytest.raises(ValueError):
         Answer(topic="A", difficulty=6, correct=True)
+
+
+# --- answers at a level other than the student's (review fix) ----------------------
+
+
+def test_right_answers_on_easier_questions_do_not_raise_the_level():
+    history = [Answer("T", 1, True), Answer("T", 1, True), Answer("T", 1, True)]     # level is 2
+    assert difficulty_for("T", history) == 2
+
+
+def test_right_answers_on_harder_questions_count_towards_moving_up():
+    assert difficulty_for("T", [Answer("T", 4, True), Answer("T", 5, True)]) == 3
+
+
+def test_a_wrong_answer_on_a_harder_question_does_not_lower_the_level():
+    assert difficulty_for("T", [Answer("T", 4, False)]) == 2
+
+
+def test_a_wrong_answer_on_a_harder_question_still_breaks_the_streak():
+    history = [Answer("T", 2, True), Answer("T", 4, False), Answer("T", 2, True)]
+    assert difficulty_for("T", history) == 2          # one right, a miss, one right: no two in a row
+
+
+def test_a_wrong_answer_on_an_easier_question_lowers_the_level():
+    assert difficulty_for("T", [Answer("T", 1, False)]) == 1

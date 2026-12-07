@@ -100,6 +100,13 @@ AC-3 and to find an ordering bug in the tree-CSP algorithm. Cost $0.048 for the 
 calls (4.2 s and 18.5 s). Difficulty calibration on a proper sample is still open
 (roadmap step 30).
 
+## Scorer change (2026-12-07)
+
+A code review found that topic matching took the first match in label order, which can
+understate recall when a short label ("Search") takes the prediction a more specific
+label needed. Matching is now closest first. Re-scoring every saved result with the new
+matcher changed no score, so the tables above stand.
+
 ## Spend log
 
 | Date | What | Cost |

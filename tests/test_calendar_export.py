@@ -120,3 +120,16 @@ def test_text_values_escape_commas_semicolons_backslashes_and_newlines():
     plan = StudyPlan(sessions=[StudySession(date(2027, 2, 1), "Line one\nline two", 1.0)])
     lines = plan_to_ics(course, plan, START).replace("\r\n ", "").split("\r\n")
     assert r"SUMMARY:Study: Line one\nline two (A\,B\;C\\D)" in lines
+
+
+def test_assessments_with_the_same_title_and_date_get_different_ids():
+    course = Course.model_validate({"title": "C", "topics": [{"name": "Logic"}], "assessments": [
+        {"title": "Quiz", "kind": "quiz", "due": "2027-03-02"}, {"title": "Quiz", "kind": "quiz", "due": "2027-03-02"}]})
+    uids = [str(e["UID"]) for e in events(parse(plan_to_ics(course, StudyPlan(sessions=[]), START)))]
+    assert len(uids) == 2 and len(set(uids)) == 2
+
+
+def test_a_lone_carriage_return_cannot_break_a_line():
+    course = COURSE.model_copy(update={"title": "A\rB"})
+    text = plan_to_ics(course, PLAN, START)
+    assert "\r" not in text.replace("\r\n", "")

@@ -33,12 +33,11 @@ def _decode(data: bytes) -> str:
 
 def _pdf_text(name: str, data: bytes) -> str:
     from pypdf import PdfReader
-    from pypdf.errors import PyPdfError
 
     try:
         reader = PdfReader(io.BytesIO(data))
         return "\n\n".join((page.extract_text() or "").strip() for page in reader.pages)
-    except (PyPdfError, ValueError, KeyError) as exc:
+    except Exception as exc:  # pypdf raises many types on odd files (e.g. DependencyError for AES)
         raise ValueError(f"Could not read PDF {name!r}: {exc}") from exc
 
 

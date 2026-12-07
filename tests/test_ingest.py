@@ -90,3 +90,15 @@ def test_empty_document_is_rejected():
 def test_ingest_files_returns_documents_in_order():
     docs = ingest_files([("a.txt", b"alpha"), ("b.pdf", make_pdf(["beta"]))])
     assert docs == [Document(name="a.txt", text="alpha"), Document(name="b.pdf", text="beta")]
+
+
+def test_any_pdf_library_failure_is_reported_as_an_unreadable_file(monkeypatch):
+    import pypdf
+
+    class Broken:
+        def __init__(self, *a, **k):
+            raise RuntimeError("cryptography>=3.1 is required for AES algorithm")
+
+    monkeypatch.setattr(pypdf, "PdfReader", Broken)
+    with pytest.raises(ValueError, match="locked.pdf"):
+        extract_text("locked.pdf", b"%PDF-1.7 whatever")

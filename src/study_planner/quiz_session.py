@@ -109,9 +109,13 @@ class LLMQuestionSource:
         key = (topic, difficulty)  # always generated at the exact level, so `nearest` changes nothing
         buffered = [q for q in self._buffer.get(key, []) if q.prompt not in seen]
         if not buffered:
-            buffered = generate_questions(
+            generated = generate_questions(
                 self.llm, course=self.course, topic=topic, difficulty=difficulty,
                 n=self.batch, context=self.context, avoid=sorted(seen),
             )
+            # The model is asked not to repeat questions, but that is not guaranteed.
+            buffered = [q for q in generated if q.prompt not in seen]
+            if not buffered:
+                return None
         self._buffer[key] = buffered[1:]
         return buffered[0]

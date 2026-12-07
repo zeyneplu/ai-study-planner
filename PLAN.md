@@ -76,6 +76,12 @@ mock first, and skip to the next step if no key is available.
       with stat cards, four tabs (Course, Plan, Quiz, Save & export), week-by-week
       calendar view, hours-per-topic bars, assessment timeline, question cards, progress
       panel. Checked in a real browser at desktop and phone width.
+- [x] 16b3. **Code review fixes and page structure.** API failures become readable
+      errors; an input size limit and a cost estimate before parsing; generated questions
+      checked against those already seen; closest-first topic matching in the evaluation;
+      any PDF library failure reported as an unreadable file; the difficulty rule takes
+      the answered question's level into account; `app.py` split into one function per
+      screen.
 - [ ] 16c. **Several courses** (FR-17). A course list in the session: add a course from
       its own files (or the demo), switch, remove; each course keeps its own plan, quiz
       and progress. Progress file version 2 holds all courses; version 1 files still load
@@ -328,6 +334,29 @@ choice are in "Decisions" below.
   distractor dates such as holidays). Known weakness: text written by a model is
   probably easier for a model to read than real syllabi, so scores on this set are an
   upper estimate until real syllabi are added.
+- **Review fixes** (16b3):
+  - `AnthropicLLM.complete` turns the SDK's API errors (bad key, unknown model, rate
+    limit, server error, no connection) into `LLMError` with a plain message; other
+    exceptions are not caught, so real bugs still surface. Usage is recorded under the
+    model that answered (`response.model`), which can differ from the configured one
+    when the server-side fallback is used.
+  - `parse_syllabus` refuses input over `MAX_INPUT_CHARS` (200,000 characters, about
+    50,000 tokens) without calling the model; the page shows an estimate first (four
+    characters per token, input price only, so a lower bound).
+  - `LLMQuestionSource` drops generated questions the student has already seen and
+    returns none if nothing new is left, so the session moves to another topic.
+  - `evals.score_topics` matches pairs closest first (identical content words, then by
+    word overlap) instead of first match in label order; re-scoring all saved results
+    changed no score. `load_dataset` ignores JSON files without an `expected` key, and
+    a run's cost counts only that run's calls.
+  - Difficulty rule: a correct answer counts toward moving up only if the question was
+    at or above the topic's level; a wrong answer lowers the level only if the question
+    was at or below it, and always ends the streak. At-level sessions behave as before.
+  - `app.py` is now `main()` plus one function per screen, with a `View` dataclass
+    carrying the run's state to the tabs.
+  - Left as is: the list of questions to avoid sent to the model still grows with the
+    session, and quiz context is still the first 8,000 characters of the upload (both
+    belong with grounded questions, step 26).
 - **Interface** (16b2): still Streamlit, restyled. `study_planner.ui` holds the
   stylesheet and pure functions that return HTML for each component, so structure,
   numbers and escaping are unit-tested; all text from files or the model is escaped

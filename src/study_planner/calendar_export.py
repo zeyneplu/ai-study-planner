@@ -23,7 +23,7 @@ _PRODID = "-//ai-study-planner//study plan export//EN"
 def _escape(text: str) -> str:
     """Escape a TEXT value (RFC 5545 section 3.3.11)."""
     return (text.replace("\\", r"\\").replace(";", r"\;").replace(",", r"\,")
-            .replace("\r\n", r"\n").replace("\n", r"\n"))
+            .replace("\r\n", r"\n").replace("\n", r"\n").replace("\r", r"\n"))
 
 
 def _fold(line: str) -> str:
@@ -79,10 +79,10 @@ def plan_to_ics(
                   f"DESCRIPTION:{_escape(f'{s.hours:g} h on {s.topic}. From the AI Study Planner.')}",
                   "TRANSP:OPAQUE", "END:VEVENT"]
 
-    for a in course.assessments:
+    for n, a in enumerate(course.assessments):
         weight = f" ({a.weight:g}%)" if a.weight is not None else ""
         covers = f"Covers: {', '.join(a.topics)}." if a.topics else ""
-        lines += ["BEGIN:VEVENT", f"UID:{_uid(course, 'assessment', f'{a.title}#{a.due.isoformat()}')}",
+        lines += ["BEGIN:VEVENT", f"UID:{_uid(course, 'assessment', f'{a.title}#{a.due.isoformat()}#{n}')}",
                   f"DTSTAMP:{now}", f"DTSTART;VALUE=DATE:{a.due.strftime('%Y%m%d')}",
                   f"DTEND;VALUE=DATE:{(a.due + timedelta(days=1)).strftime('%Y%m%d')}",
                   f"SUMMARY:{_escape(f'{a.title}{weight}: {title}')}",

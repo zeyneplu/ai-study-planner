@@ -38,3 +38,13 @@ def test_demo_course_is_consistent_with_the_demo_syllabus():
     assert course.topics and course.assessments
     for a in course.assessments:
         assert a.due.isoformat() in DEMO_SYLLABUS, f"{a.title} date not in the demo syllabus"
+
+
+def test_cost_estimate_uses_four_characters_per_token_and_the_models_input_price():
+    # 40,000 characters -> about 10,000 tokens -> $0.04 of input on Opus 5.5 ($4 per million).
+    tokens, usd = app_logic.estimate_input("x" * 40_000, "claude-opus-5-5")
+    assert (tokens, usd) == (10_000, 0.04)
+
+
+def test_cost_estimate_has_no_price_for_an_unknown_model():
+    assert app_logic.estimate_input("x" * 400, "mystery-model") == (100, None)

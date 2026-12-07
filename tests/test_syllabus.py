@@ -154,3 +154,23 @@ def test_blank_reference_counts_as_no_reference():
     parse_syllabus(SYLLABUS, a, reference="   ")
     parse_syllabus(SYLLABUS, b)
     assert a.calls[0]["prompt"] == b.calls[0]["prompt"]
+
+
+# --- review fix: input size guard ---------------------------------------------------
+
+
+def test_oversized_input_is_refused_before_any_model_call():
+    from study_planner.syllabus import MAX_INPUT_CHARS
+
+    llm = MockLLM([json.dumps(GOOD)])
+    with pytest.raises(ValueError, match="too long"):
+        parse_syllabus("x" * (MAX_INPUT_CHARS + 1), llm)
+    assert llm.calls == []
+
+
+def test_input_at_the_limit_is_accepted():
+    from study_planner.syllabus import MAX_INPUT_CHARS
+
+    llm = MockLLM([json.dumps(GOOD)])
+    parse_syllabus("x" * MAX_INPUT_CHARS, llm)
+    assert len(llm.calls) == 1

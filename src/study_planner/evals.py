@@ -75,19 +75,26 @@ def _prf(matched: int, n_expected: int, n_predicted: int) -> tuple[float, float,
 
 
 def score_topics(expected: list[str], predicted: list[str]) -> dict[str, Any]:
-    unused = list(predicted)
-    matched = 0
-    missed = []
-    for name in expected:
-        hit = next((p for p in unused if same_topic(name, p)), None)
-        if hit is None:
-            missed.append(name)
-        else:
-            unused.remove(hit)
-            matched += 1
+    """One-to-one matching. Pairs are taken closest first (identical content words, then
+    by word overlap), so a short label such as "Search" cannot take the prediction that
+    a more specific label needs."""
+    pairs = []
+    for i, want in enumerate(expected):
+        for j, got in enumerate(predicted):
+            if same_topic(want, got):
+                a, b = _tokens(want), _tokens(got)
+                pairs.append((-(len(a & b) / len(a | b)), i, j))
+    used_expected: set[int] = set()
+    used_predicted: set[int] = set()
+    for _, i, j in sorted(pairs):
+        if i not in used_expected and j not in used_predicted:
+            used_expected.add(i)
+            used_predicted.add(j)
+    matched = len(used_expected)
     precision, recall, f1 = _prf(matched, len(expected), len(predicted))
     return {"matched": matched, "precision": precision, "recall": recall, "f1": f1,
-            "missed": missed, "extra": unused}
+            "missed": [n for i, n in enumerate(expected) if i not in used_expected],
+            "extra": [n for j, n in enumerate(predicted) if j not in used_predicted]}
 
 
 def score_assessments(expected: list[dict], predicted: list[dict]) -> dict[str, Any]:
@@ -131,6 +138,8 @@ def load_dataset(folder: str | Path) -> list[EvalItem]:
     items = []
     for label_file in sorted(Path(folder).glob("*.json")):
         labels = json.loads(label_file.read_text())
+        if not isinstance(labels, dict) or "expected" not in labels:
+            continue  # some other JSON file, e.g. a saved report
         text_file = label_file.with_suffix(".md")
         if not text_file.exists():
             raise FileNotFoundError(f"{label_file.name} has no syllabus file {text_file.name}")
@@ -148,6 +157,7 @@ def run(items: list[EvalItem], llm: LLMClient, *, max_usd: float | None = None) 
     when the spend so far plus the most expensive item so far would exceed the cap
     (the first item always runs)."""
     usage: list[dict] = getattr(llm, "usage", [])
+    first_call = len(usage)  # an llm reused across runs keeps earlier calls in its log
     results, skipped = [], []
     spent, dearest = 0.0, 0.0
     for item in items:
@@ -186,7 +196,7 @@ def run(items: list[EvalItem], llm: LLMClient, *, max_usd: float | None = None) 
         "date_recall": _mean([r["assessments"]["date_recall"] for r in results]),
         "mean_weight_error": _mean(weight_errors),
         "mean_seconds": _mean([r["seconds"] for r in results]),
-        "cost_usd": cost_usd(usage) if usage else 0.0,
+        "cost_usd": cost_usd(usage[first_call:]),
     }
     return {
         "date": datetime.now(timezone.utc).isoformat(timespec="seconds"),

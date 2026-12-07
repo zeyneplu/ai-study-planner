@@ -46,11 +46,14 @@ def difficulty_for(topic: str, history: Sequence[Answer]) -> int:
     level, streak = START_LEVEL, 0
     for answer in _topic_answers(topic, history):
         if answer.correct:
-            streak += 1
-            if streak == STREAK_TO_LEVEL_UP:
-                level, streak = min(level + 1, MAX_LEVEL), 0
+            if answer.difficulty >= level:  # an easier question says nothing about moving up
+                streak += 1
+                if streak == STREAK_TO_LEVEL_UP:
+                    level, streak = min(level + 1, MAX_LEVEL), 0
         else:
-            level, streak = max(level - 1, MIN_LEVEL), 0
+            streak = 0
+            if answer.difficulty <= level:  # missing a harder question is no reason to move down
+                level = max(level - 1, MIN_LEVEL)
     return level
 
 

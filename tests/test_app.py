@@ -362,3 +362,39 @@ def test_week_view_never_points_past_the_end_when_the_plan_shrinks(mock_mode):
     assert "Week 17 of 17" in page(at)
     at.date_input(key="start").set_value(date(2027, 5, 3)).run()   # plan now spans 2 weeks
     assert not at.exception and "Week 2 of 2" in page(at)
+
+
+# --- review fixes on the page ---------------------------------------------------------
+
+
+def test_live_mode_shows_size_and_rough_cost_before_parsing(live_mode, monkeypatch):
+    monkeypatch.setattr(app_logic, "make_llm", lambda settings: MockLLM([json.dumps(GOOD)]))
+    at = run_app()
+    at.file_uploader(key="uploads").upload("syllabus.md", SYLLABUS, "text/markdown").run()
+    tokens, usd = app_logic.estimate_input(app_logic.combine_documents(
+        [app_logic.Document("syllabus.md", SYLLABUS.decode().strip())]), "claude-opus-5-5")
+    assert f"about {tokens:,} tokens" in texts(at.caption) and "$" in texts(at.caption)
+
+
+def test_oversized_upload_is_refused_with_a_message_and_no_model_call(live_mode, monkeypatch):
+    llm = MockLLM([json.dumps(GOOD)])
+    monkeypatch.setattr(app_logic, "make_llm", lambda settings: llm)
+    at = run_app()
+    at.file_uploader(key="uploads").upload("book.txt", b"x" * 200_001, "text/plain").run()
+    at.button(key="parse").click().run()
+    assert not at.exception
+    assert "too long" in notices(at, "bad") and llm.calls == []
+
+
+def test_api_failure_while_parsing_is_shown_as_a_message(live_mode, monkeypatch):
+    from study_planner.llm import LLMError
+
+    class Failing:
+        def complete(self, *, system, prompt):
+            raise LLMError("The Anthropic API rejected the API key. Check ANTHROPIC_API_KEY.")
+
+    monkeypatch.setattr(app_logic, "make_llm", lambda settings: Failing())
+    at = run_app()
+    at.file_uploader(key="uploads").upload("syllabus.md", SYLLABUS, "text/markdown").run()
+    at.button(key="parse").click().run()
+    assert not at.exception and "rejected the API key" in notices(at, "bad")

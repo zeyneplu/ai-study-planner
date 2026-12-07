@@ -41,6 +41,17 @@ def plan_rows(plan: StudyPlan) -> list[dict]:
     ]
 
 
+def estimate_input(text: str, model: str) -> tuple[int, float | None]:
+    """Rough size of a request before it is sent: (tokens, input cost in USD or None if
+    the model's price is unknown). Uses about four characters per token; the reply and any
+    retry add to the real cost."""
+    from .evals import PRICES
+
+    tokens = len(text) // 4
+    price = PRICES.get(model)
+    return tokens, (round(tokens / 1e6 * price[0], 4) if price else None)
+
+
 def calendar_file(course: Course, plan: StudyPlan, start: time) -> str:
     """The plan as .ics text, with every day's sessions starting at `start`."""
     return plan_to_ics(course, plan, {day: start for day in range(7)})

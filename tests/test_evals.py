@@ -184,3 +184,30 @@ def test_shipped_dataset_is_well_formed():
         assert 4 <= len(item.expected["topics"]) <= 15
         for a in item.expected["assessments"]:
             date.fromisoformat(a["due"])                              # labels use ISO dates
+
+
+# --- review fixes -------------------------------------------------------------------
+
+
+def test_a_short_label_does_not_steal_the_match_of_a_more_specific_one():
+    s = evals.score_topics(["Search", "Heuristic search"], ["Heuristic search", "Uninformed search"])
+    assert (s["matched"], s["recall"], s["missed"]) == (2, 1.0, [])
+
+
+def test_exact_names_are_matched_before_looser_ones():
+    s = evals.score_topics(["Graphs", "Graph algorithms"], ["Graph algorithms", "Graphs"])
+    assert s["matched"] == 2
+
+
+def test_run_cost_counts_only_this_runs_calls(tmp_path):
+    write_item(tmp_path, "a")
+    llm = MeteredLLM([json.dumps(GOOD)] * 2)
+    evals.run(evals.load_dataset(tmp_path), llm)
+    second = evals.run(evals.load_dataset(tmp_path), llm)
+    assert second["summary"]["cost_usd"] == pytest.approx(2.0)      # not 4.0
+
+
+def test_json_files_that_are_not_label_files_are_ignored(tmp_path):
+    write_item(tmp_path, "a")
+    (tmp_path / "result.json").write_text(json.dumps({"summary": {}, "items": []}))
+    assert [i.id for i in evals.load_dataset(tmp_path)] == ["a"]

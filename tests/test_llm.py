@@ -116,3 +116,50 @@ def test_get_llm_uses_anthropic_with_api_key():
     llm = get_llm(Settings(api_key="sk-test", model="claude-opus-5-5"))
     assert isinstance(llm, AnthropicLLM)
     assert llm.model == "claude-opus-5-5"
+
+
+# --- review fixes: API failures and the serving model ------------------------------
+
+
+def _raising_client(exc):
+    def create(**kwargs):
+        raise exc
+    return SimpleNamespace(messages=SimpleNamespace(create=create), beta=SimpleNamespace(messages=SimpleNamespace(create=create)))
+
+
+def _api_errors():
+    import anthropic
+    import httpx2
+
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    def status(cls, code):
+        return cls("boom", response=httpx2.Response(code, request=request), body=None)
+    return [
+        (status(anthropic.AuthenticationError, 401), "key"),
+        (status(anthropic.RateLimitError, 429), "rate"),
+        (status(anthropic.NotFoundError, 404), "model"),
+        (anthropic.APIConnectionError(message="down", request=request), "reach"),
+        (status(anthropic.InternalServerError, 500), "500"),
+    ]
+
+
+@pytest.mark.parametrize("exc, hint", _api_errors())
+def test_api_failures_become_llm_errors_with_a_readable_reason(exc, hint):
+    llm = AnthropicLLM(client=_raising_client(exc), model="claude-opus-5-5")
+    with pytest.raises(LLMError, match=hint):
+        llm.complete(system="s", prompt="p")
+
+
+def test_other_exceptions_are_not_swallowed():
+    llm = AnthropicLLM(client=_raising_client(KeyError("bug")), model="claude-opus-5-5")
+    with pytest.raises(KeyError):
+        llm.complete(system="s", prompt="p")
+
+
+def test_usage_records_the_model_that_actually_answered():
+    reply = _reply(_text("ok"))
+    reply.model = "claude-opus-5"           # a server-side fallback answered
+    reply.usage = SimpleNamespace(input_tokens=5, output_tokens=7)
+    llm = AnthropicLLM(client=FakeClient(reply), model="claude-opus-5-5")
+    llm.complete(system="s", prompt="p")
+    assert llm.usage[0]["model"] == "claude-opus-5"

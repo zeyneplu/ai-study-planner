@@ -22,7 +22,8 @@ DEFAULT_MAX_TOKENS = 16000  # non-streaming requests; enough for a plan or a qui
 
 
 class LLMError(RuntimeError):
-    """The model returned no usable answer (refusal, truncated output)."""
+    """The model gave no usable answer: the API call failed, or the reply was a refusal
+    or was cut off."""
 
 
 class LLMClient(Protocol):
@@ -58,15 +59,31 @@ class AnthropicLLM:
             "system": system,
             "messages": [{"role": "user", "content": prompt}],
         }
+        import anthropic
+
         started = time.perf_counter()
-        if self.model in _FALLBACK_MODELS:
-            request |= {"betas": [_FALLBACK_BETA], "fallbacks": "default"}
-            response = self._client.beta.messages.create(**request)
-        else:
-            response = self._client.messages.create(**request)
+        try:
+            if self.model in _FALLBACK_MODELS:
+                request |= {"betas": [_FALLBACK_BETA], "fallbacks": "default"}
+                response = self._client.beta.messages.create(**request)
+            else:
+                response = self._client.messages.create(**request)
+        except anthropic.AuthenticationError as exc:
+            raise LLMError("The Anthropic API rejected the API key. Check ANTHROPIC_API_KEY.") from exc
+        except anthropic.PermissionDeniedError as exc:
+            raise LLMError("This API key is not allowed to use the requested model or feature.") from exc
+        except anthropic.NotFoundError as exc:
+            raise LLMError(f"The API does not know the model {self.model!r}. Check ANTHROPIC_MODEL.") from exc
+        except anthropic.RateLimitError as exc:
+            raise LLMError("The API rate limit was reached, even after retries. Try again in a minute.") from exc
+        except anthropic.APIStatusError as exc:
+            raise LLMError(f"The Anthropic API returned an error (HTTP {exc.status_code}).") from exc
+        except anthropic.APIConnectionError as exc:
+            raise LLMError("Could not reach the Anthropic API. Check your internet connection.") from exc
         tokens = getattr(response, "usage", None)
         self.usage.append({
-            "model": self.model,
+            # the model that answered: a server-side fallback may differ from self.model
+            "model": getattr(response, "model", None) or self.model,
             "input_tokens": getattr(tokens, "input_tokens", 0) or 0,
             "output_tokens": getattr(tokens, "output_tokens", 0) or 0,
             "seconds": time.perf_counter() - started,

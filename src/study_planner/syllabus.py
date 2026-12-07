@@ -60,6 +60,8 @@ class SyllabusParseError(ValueError):
     """The LLM did not produce a valid Course, even after a retry."""
 
 
+PROMPT_VERSION = "syllabus-v1"  # change whenever SYSTEM_PROMPT or the Course schema changes
+
 SYSTEM_PROMPT = """You extract structured course information from university syllabi.
 Reply with a single JSON object and nothing else. It must match this JSON Schema:
 

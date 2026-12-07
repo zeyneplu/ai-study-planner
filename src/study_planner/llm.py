@@ -8,6 +8,7 @@ the deterministic `MockLLM` otherwise, so the app and its tests run without a ke
 from __future__ import annotations
 
 import re
+import time
 from collections.abc import Callable
 from typing import Any, Protocol, TypeVar
 
@@ -48,6 +49,7 @@ class AnthropicLLM:
         self._client = client
         self.model = model
         self.max_tokens = max_tokens
+        self.usage: list[dict[str, Any]] = []  # one record per API call: tokens and seconds
 
     def complete(self, *, system: str, prompt: str) -> str:
         request: dict[str, Any] = {
@@ -56,11 +58,19 @@ class AnthropicLLM:
             "system": system,
             "messages": [{"role": "user", "content": prompt}],
         }
+        started = time.perf_counter()
         if self.model in _FALLBACK_MODELS:
             request |= {"betas": [_FALLBACK_BETA], "fallbacks": "default"}
             response = self._client.beta.messages.create(**request)
         else:
             response = self._client.messages.create(**request)
+        tokens = getattr(response, "usage", None)
+        self.usage.append({
+            "model": self.model,
+            "input_tokens": getattr(tokens, "input_tokens", 0) or 0,
+            "output_tokens": getattr(tokens, "output_tokens", 0) or 0,
+            "seconds": time.perf_counter() - started,
+        })
 
         if response.stop_reason == "refusal":
             details = getattr(response, "stop_details", None)

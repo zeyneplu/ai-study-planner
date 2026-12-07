@@ -44,7 +44,7 @@ mock first, and skip to the next step if no key is available.
 
 ### Phase B: measure before building more AI
 
-- [ ] 14. **Evaluation harness** (section 7, NFR-8). `evals/` with a labelled-data
+- [x] 14. **Evaluation harness** (section 7, NFR-8). `evals/` with a labelled-data
       format, scorers (topic precision/recall/F1 with fuzzy matching, date exact-match,
       weight error), a runner that records model, prompt version, date, cost and
       latency, and `python -m study_planner.evals`. Prompts move into versioned files.
@@ -276,6 +276,15 @@ choice are in "Decisions" below.
 - **README**: leads with what is not true yet (mock mode = hand-written demo content, live
   path never run against the API, accuracy and calibration unmeasured, nothing deployed)
   and lists known limitations.
+- **Evaluation harness** (step 14): `study_planner.evals`, run with
+  `python -m study_planner.evals <folder> --max-usd X --out file.json`. Topic names are
+  matched leniently (same content words, one name contained in the other, or word
+  overlap of 0.6 or more, with common abbreviations expanded) and one-to-one; assessment
+  dates must match exactly. The Claude client records tokens and seconds per call; cost
+  comes from a price table in the module. Budget guard: an item is skipped when the
+  spend so far plus the dearest item so far would pass the cap. Prompts stay in their
+  modules with a `PROMPT_VERSION` constant recorded in every report, instead of being
+  moved into separate files as first planned (less churn, same traceability).
 - **Accuracy is unmeasured**: all parsing tests use hand-written model replies. How well
   the real model extracts real syllabi has not been measured (needs the API key).
 - **Test gate**: the Stop hook exits 0 immediately when `stop_hook_active` is true (no

@@ -76,23 +76,48 @@ re-planning from logged study time, and direct Google Calendar sync.
 
 ## Setup
 
-Requires Python 3.11 or newer.
+Requires Python 3.11 or newer and git. Check with `python3 --version`; on a Mac the
+command is `python3`, not `python` (on Windows use `python`).
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+git clone https://github.com/zeyneplu/ai-study-planner.git
+cd ai-study-planner
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -e ".[dev]"
-cp .env.example .env   # optional: put your ANTHROPIC_API_KEY here; never commit .env
 ```
 
-`ANTHROPIC_MODEL` optionally overrides the default model (`claude-opus-5-5`).
+On Windows, activate with `.venv\Scripts\activate` instead of the `source` line. Once
+the environment is active your prompt starts with `(.venv)`.
 
 ## Run
 
 ```bash
-streamlit run app.py      # the app, in your browser
-python -m study_planner   # prints the model and whether it is in mock or live mode
-pytest                    # the test suite (offline; no key needed)
+streamlit run app.py
 ```
+
+The app opens in your browser at `http://localhost:8501`. Without an API key it runs in
+mock mode: click "Use the built-in demo course".
+
+To use your own syllabus, copy the example settings file and put your Anthropic API key
+in it, then restart the app. Never commit `.env`.
+
+```bash
+cp .env.example .env
+```
+
+`ANTHROPIC_MODEL` in the same file optionally overrides the default model
+(`claude-opus-5-5`).
+
+Other commands:
+
+```bash
+python -m study_planner
+pytest
+```
+
+The first prints the model and whether the app is in mock or live mode; the second runs
+the test suite (offline, no key needed).
 
 ## How it is built
 

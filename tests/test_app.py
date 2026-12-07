@@ -269,3 +269,45 @@ def test_readings_column_is_hidden_when_no_topic_has_readings(mock_mode):
     at = run_app()
     at.button(key="demo").click().run()
     assert not any("Readings" in d.value.columns for d in at.dataframe)
+
+
+# --- calendar export ----------------------------------------------------------------
+
+
+def test_calendar_download_and_import_instructions_are_offered(mock_mode):
+    at = run_app()
+    at.button(key="demo").click().run()
+    assert "Download calendar (.ics)" in labels(at)
+    assert "Import & export" in texts(at.markdown)          # step-by-step Google instructions
+    assert not at.exception
+
+
+def test_calendar_start_time_is_used_for_the_export(mock_mode, monkeypatch):
+    from datetime import time
+
+    seen = {}
+    real = app_logic.calendar_file
+
+    def spy(course, plan, start):
+        seen["start"] = start
+        return real(course, plan, start)
+
+    monkeypatch.setattr(app_logic, "calendar_file", spy)
+    at = run_app()
+    at.button(key="demo").click().run()
+    at.time_input(key="calendar_start").set_value(time(7, 30)).run()
+    assert not at.exception
+    assert seen["start"] == time(7, 30)
+
+
+def test_calendar_file_helper_uses_one_start_time_for_every_day():
+    from datetime import date, time
+
+    from study_planner.calendar_export import plan_to_ics
+    from study_planner.demo import demo_course
+    from study_planner.planner import StudyPlan, StudySession
+
+    plan = StudyPlan([StudySession(date(2027, 2, 1), "Heaps", 1.0), StudySession(date(2027, 2, 6), "Heaps", 1.0)])
+    text = app_logic.calendar_file(demo_course(), plan, time(7, 30))
+    assert "DTSTART:20270201T073000" in text and "DTSTART:20270206T073000" in text
+    assert text.count("BEGIN:VEVENT") == plan_to_ics(demo_course(), plan).count("BEGIN:VEVENT")

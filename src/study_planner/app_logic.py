@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import time
+
+from .calendar_export import plan_to_ics
 from .config import Settings
 from .ingest import Document
 from .llm import LLMClient, get_llm
 from .planner import StudyPlan
+from .syllabus import Course
 
 WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
@@ -35,3 +39,21 @@ def plan_rows(plan: StudyPlan) -> list[dict]:
         {"Date": s.day.isoformat(), "Day": WEEKDAYS[s.day.weekday()], "Topic": s.topic, "Hours": s.hours}
         for s in plan.sessions
     ]
+
+
+def calendar_file(course: Course, plan: StudyPlan, start: time) -> str:
+    """The plan as .ics text, with every day's sessions starting at `start`."""
+    return plan_to_ics(course, plan, {day: start for day in range(7)})
+
+
+GOOGLE_IMPORT_STEPS = """**Put it in Google Calendar as its own calendar** (so you can switch it on and off):
+
+1. Open Google Calendar on a computer. Click the gear icon, then **Settings**.
+2. Under **Add calendar**, choose **Create new calendar**, name it after the course
+   (e.g. "Study: CS 4365") and create it.
+3. Go to **Import & export**, select the downloaded file, choose the new calendar under
+   *Add to calendar*, and click **Import**.
+4. The calendar appears under **My calendars**: its checkbox shows or hides the whole plan.
+
+If the plan changes, delete that calendar and import the new file into a fresh one.
+Apple Calendar and Outlook can import the same file."""

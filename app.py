@@ -3,7 +3,7 @@
 Run with:  streamlit run app.py
 """
 
-from datetime import date
+from datetime import date, time
 
 import streamlit as st
 
@@ -211,3 +211,20 @@ with right:
             "Download plan (Markdown)", data=plan_to_markdown(course, plan),
             file_name="study-plan.md", mime="text/markdown", key="export_plan",
         )
+
+if plan is not None:
+    st.subheader("Calendar")
+    cal_left, cal_right = st.columns([1, 2])
+    with cal_left:
+        cal_start = st.time_input("Sessions start at", value=time(18, 0), key="calendar_start",
+                                  help="Sessions on the same day follow each other from this time.")
+        try:
+            ics = app_logic.calendar_file(course, plan, cal_start)
+        except ValueError as exc:
+            st.error(str(exc))
+        else:
+            slug = "".join(ch if ch.isalnum() else "-" for ch in course.title.lower()).strip("-")[:40] or "course"
+            st.download_button("Download calendar (.ics)", data=ics, file_name=f"study-{slug}.ics",
+                               mime="text/calendar", key="export_calendar")
+    with cal_right:
+        st.markdown(app_logic.GOOGLE_IMPORT_STEPS)

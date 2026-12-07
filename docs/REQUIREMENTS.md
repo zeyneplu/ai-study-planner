@@ -94,7 +94,8 @@ Priority: **Must** (needed for v2 to count as done), **Should** (strongly wanted
 | FR-14 | **Re-plan** when sessions are missed or a checkpoint is failed: keep what is done, rebalance the rest, add review for weak topics, and show a short "what changed and why". | Must | new |
 | FR-15 | **Progress view**: mastery per topic (level and recent accuracy), hours logged vs estimated, on-track status per assessment. | Should | partial (quiz progress table) |
 | FR-16 | **Save, load and export**: progress file (versioned JSON, older versions still load), plan as Markdown, plan as calendar file (`.ics`). | Must | partial (JSON v1, Markdown) |
-| FR-17 | **Several courses at once**, with one combined weekly load. | Could | new |
+| FR-17 | **Several courses at once.** The student adds each course with its own syllabus and materials; each has its own course model, plan, quizzes and progress, and can be switched between, removed or exported separately. One availability is shared: the weekly hours are split across courses by their estimated workload (FR-6), never double-booked, and a combined weekly view shows the total load. | Must | new |
+| FR-20 | **Study plan in Google Calendar, switchable on and off.** Each course's plan (sessions with times, plus assessment dates) goes into its own calendar named like "Study: CS 4365", so the student can show or hide it with Google Calendar's own checkbox. Two ways in: (a) an `.ics` file per course to import into a calendar the student creates (works with Google, Apple and Outlook; no setup; a re-plan means re-importing); (b) optional direct sync after Google sign-in, where the app creates and updates the course calendar itself, using the narrowest Google permission that allows it (only calendars the app created; exact scope to be confirmed against Google's documentation), and can remove it again. Session times come from a preferred start time per weekday. | Must (a), Should (b) | new |
 
 ### Keys and access
 

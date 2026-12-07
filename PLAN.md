@@ -63,6 +63,30 @@ mock first, and skip to the next step if no key is available.
       out administrative sessions; v3 adds an optional "textbook you use" input and
       `readings` per topic. Results in docs/EVAL.md run 2.
 
+### Phase B2: your courses, your calendar (owner request, 2026-12-07)
+
+- [x] 16b. **Calendar file per course** (FR-20a). `.ics` export of the plan: timed
+      sessions from a preferred start time, assessments as all-day events, stable event
+      ids, standard escaping and line folding; a download on the page with step-by-step
+      instructions for importing into a separate Google calendar that can be switched on
+      and off. Done when: the file parses with an independent iCalendar parser and the
+      tests check times, stacking, escaping, folding and ids.
+- [ ] 16c. **Several courses** (FR-17). A course list in the session: add a course from
+      its own files (or the demo), switch, remove; each course keeps its own plan, quiz
+      and progress. Progress file version 2 holds all courses; version 1 files still load
+      as a single course. Done when: page tests add two courses, switch, quiz in both,
+      save and reload.
+- [ ] 16d. **Shared weekly hours across courses** (FR-17). Split the available hours
+      between courses (by estimated workload once FR-6 exists; by syllabus weight until
+      then), with no time slot used twice; a combined week view. Done when: tests show
+      no overlapping sessions and hand-computed splits.
+- [ ] 16e. **Google Calendar sync** (FR-20b). Sign in with Google from the local app;
+      create one calendar per course, write and update its events on re-plan, remove it
+      on request; tokens stored only locally and never committed. Needs the owner to
+      create a Google Cloud OAuth client (desktop app). Done when: sync logic is tested
+      against a fake Calendar service and one real sync is checked on the owner's
+      calendar.
+
 ### Phase C: richer materials and course model
 
 - [ ] 17. **More file types, page-level sources** (FR-1). `.pptx` and `.docx` support;
@@ -103,8 +127,9 @@ mock first, and skip to the next step if no key is available.
 
 - [ ] 25. **Planner v2** (FR-8). Session types from the preferred methods, retrieval
       practice in every plan, spaced reviews of earlier topics, a checkpoint at the end
-      of each topic block and before each assessment; `.ics` export (FR-16). Done when:
-      tests check spacing intervals, checkpoint placement and a valid `.ics` file.
+      of each topic block and before each assessment (calendar export from 16b carries
+      the session types). Done when:
+      tests check spacing intervals and checkpoint placement.
 - [ ] 26. **Grounded questions** (FR-9). Questions for a topic are generated from its
       evidence chunks only, with source references; types: multiple choice, short
       answer with rubric, homework-style problem; course material sent with prompt
@@ -298,6 +323,14 @@ choice are in "Decisions" below.
   distractor dates such as holidays). Known weakness: text written by a model is
   probably easier for a model to read than real syllabi, so scores on this set are an
   upper estimate until real syllabi are added.
+- **Calendar export** (16b): `calendar_export.plan_to_ics` writes RFC 5545 by hand (no
+  runtime dependency); `icalendar` is a dev-only dependency used by the tests as an
+  independent parser. Session times are floating local times; one start time for every
+  day on the page for now (per-weekday times are supported by the function). Event ids
+  are derived from course title, date and position, so they are stable between exports
+  but change if the plan changes; that is why the page says to re-import into a fresh
+  calendar. The Google import steps on the page were written from knowledge of Google
+  Calendar's settings and not checked against a live account in this environment.
 - **Private evaluation data**: real course documents go in `evals/private/`, which is
   git-ignored, because they are university documents and can contain personal contact
   details. Only scores are published. Result files must not be saved in a dataset
@@ -333,3 +366,5 @@ choice are in "Decisions" below.
 - Answers to the open questions in docs/REQUIREMENTS.md section 8: budget, which real
   course to dogfood (step 34), sources for the 8-10 evaluation syllabi (step 15),
   and when to merge `build` into `main`.
+- For Google Calendar sync (16e): a Google Cloud project with the Calendar API enabled and an
+  OAuth client of type "Desktop app"; its client file stays local and git-ignored.

@@ -10,12 +10,14 @@ difficulty rules are plain, tested Python.
 - **Without an `ANTHROPIC_API_KEY` the app runs on a hand-written demo course and 60
   hand-written demo questions.** It still reads and shows your uploaded files, but it
   cannot turn them into a course, and it says so on the page ("Mock mode").
-- **The live AI path has never been run against the real Anthropic API.** Syllabus parsing
-  and question generation are tested only with canned model replies and an offline HTTP
-  stub of the SDK.
-- **Extraction accuracy and difficulty calibration are unmeasured.** Nobody has checked
-  how well the model reads real syllabi, or whether its "level 4" questions are actually
-  harder than its "level 2" ones.
+- **The live AI path has had a first, small test, not a thorough one.** On six
+  synthetic syllabi, Claude Opus 5.5 found every topic and every assessment date (topic
+  F1 1.00), and a first live quiz-generation run produced valid questions. The set is
+  too easy to rank models and contains no real syllabi yet; see
+  [docs/EVAL.md](docs/EVAL.md).
+- **Difficulty calibration is unmeasured.** Nobody has checked on a proper sample
+  whether the model's "level 4" questions are harder than its "level 2" ones. The live
+  path has not been exercised through the web page, only through the library.
 - **Nothing is deployed.** There is no hosted version, and the app has had no users. It
   runs locally with `streamlit run app.py`.
 
@@ -90,11 +92,12 @@ pytest                    # the test suite (offline; no key needed)
 | `adaptive` | Difficulty staircase and next-topic choice, from the answer history |
 | `quiz_session` | Quiz flow, with demo and LLM question sources |
 | `persistence` | Progress files (JSON) and Markdown plan export |
+| `evals` | Scores syllabus parsing against labelled syllabi, with cost and a spending cap |
 | `demo` | Demo course and hand-written demo questions |
 | `app_logic`, `app.py` | Streamlit page and the helpers behind it |
 
 Tests cover every module except the small status command (`python -m study_planner`),
-plus the page itself (Streamlit's `AppTest`), all offline: 154 tests at the time of
+plus the page itself (Streamlit's `AppTest`), all offline: 177 tests at the time of
 writing. GitHub Actions runs them on pushes to `main` and
 `build` and on pull requests, on Python 3.11 and 3.13, with a read-only token and no
 secrets.

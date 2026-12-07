@@ -54,7 +54,7 @@ mock first, and skip to the next step if no key is available.
       `evals/data/` (AI course in tables, statistics in prose, OS by week number, biology
       as PDF-extracted text, a very short economics outline, history with day-first
       dates). Still wanted: real syllabi, starting with the owner's CS 4365 file.
-- [ ] 16. **[key] v1 baseline.** Run the current parser on the labelled set; write
+- [x] 16. **[key] v1 baseline.** Run the current parser on the labelled set; write
       `docs/EVAL.md` with the scores, cost and latency; update the README's
       "unmeasured" lines with the real numbers.
 
@@ -293,8 +293,12 @@ choice are in "Decisions" below.
   distractor dates such as holidays). Known weakness: text written by a model is
   probably easier for a model to read than real syllabi, so scores on this set are an
   upper estimate until real syllabi are added.
-- **Accuracy is unmeasured**: all parsing tests use hand-written model replies. How well
-  the real model extracts real syllabi has not been measured (needs the API key).
+- **Baseline measured** (step 16, 2026-12-07): on the six synthetic syllabi Opus 5.5
+  and Sonnet 5.5 score topic F1 1.00 and Haiku 5.5 0.98, all with every date and weight
+  right; details and caveats in docs/EVAL.md. The default model stays `claude-opus-5-5`
+  because this set cannot separate the models; revisit when real syllabi are in the set
+  (Sonnet costs 0.4 times as much here, Haiku 0.03 times). Owner's budget: $3.00, spend
+  tracked in docs/EVAL.md.
 - **Test gate**: the Stop hook exits 0 immediately when `stop_hook_active` is true (no
   loops), caps the run at 110 s, and skips (exit 0, with a warning) when pytest is not
   installed so a fresh clone is not blocked by a missing tool. It uses `.venv/bin/python`
@@ -310,7 +314,8 @@ choice are in "Decisions" below.
 
 - `ANTHROPIC_API_KEY` to run against the real model (get one at console.anthropic.com
   and put it in a local `.env`; never commit it). Everything runs in mock mode without it.
-  Needed for steps 16, 21 and 30, and for real course setup.
+  Provided 2026-12-07 with a $3.00 budget; kept in a local, git-ignored `.env` only.
+  The key was pasted into a chat and should be replaced with a new one.
 - Answers to the open questions in docs/REQUIREMENTS.md section 8: budget, which real
   course to dogfood (step 34), sources for the 8-10 evaluation syllabi (step 15),
   and when to merge `build` into `main`.

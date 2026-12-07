@@ -245,3 +245,27 @@ def test_a_bad_progress_file_shows_an_error(mock_mode):
     at.button(key="load_progress").click().run()
     assert not at.exception
     assert "progress file" in texts(at.error)
+
+
+# --- reference textbook -------------------------------------------------------------
+
+
+def test_live_mode_passes_the_textbook_and_shows_readings(live_mode, monkeypatch):
+    with_readings = json.loads(json.dumps(GOOD))
+    with_readings["topics"][4]["readings"] = ["Ch. 3", "Ch. 4.1"]
+    llm = MockLLM([json.dumps(with_readings)])
+    monkeypatch.setattr(app_logic, "make_llm", lambda settings: llm)
+    at = run_app()
+    at.file_uploader(key="uploads").upload("syllabus.md", SYLLABUS, "text/markdown").run()
+    at.text_input(key="reference").set_value("AIMA, 3rd edition").run()
+    at.button(key="parse").click().run()
+    assert not at.exception
+    assert "AIMA, 3rd edition" in llm.calls[0]["prompt"]
+    topics = next(d.value for d in at.dataframe if "Readings" in d.value.columns)
+    assert topics[topics["Topic"] == "Graphs"].iloc[0]["Readings"] == "Ch. 3; Ch. 4.1"
+
+
+def test_readings_column_is_hidden_when_no_topic_has_readings(mock_mode):
+    at = run_app()
+    at.button(key="demo").click().run()
+    assert not any("Readings" in d.value.columns for d in at.dataframe)

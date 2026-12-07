@@ -58,6 +58,11 @@ mock first, and skip to the next step if no key is available.
       `docs/EVAL.md` with the scores, cost and latency; update the README's
       "unmeasured" lines with the real numbers.
 
+- [x] 16a. **Real syllabus and textbook readings** (added from the owner's input).
+      The owner's CS 4365 syllabus is in the evaluation (kept private); prompt v2 leaves
+      out administrative sessions; v3 adds an optional "textbook you use" input and
+      `readings` per topic. Results in docs/EVAL.md run 2.
+
 ### Phase C: richer materials and course model
 
 - [ ] 17. **More file types, page-level sources** (FR-1). `.pptx` and `.docx` support;
@@ -293,11 +298,20 @@ choice are in "Decisions" below.
   distractor dates such as holidays). Known weakness: text written by a model is
   probably easier for a model to read than real syllabi, so scores on this set are an
   upper estimate until real syllabi are added.
+- **Private evaluation data**: real course documents go in `evals/private/`, which is
+  git-ignored, because they are university documents and can contain personal contact
+  details. Only scores are published. Result files must not be saved in a dataset
+  folder (the loader treats every `.json` there as a label file).
+- **Textbook readings** (16a): chapters come from the model's memory of the named book,
+  not from an uploaded copy, so the page labels them as suggestions to check. The model
+  is told to choose topics from the syllabus first, because asking for readings
+  otherwise made it split the course along chapter lines (12 topics instead of 8).
 - **Baseline measured** (step 16, 2026-12-07): on the six synthetic syllabi Opus 5.5
   and Sonnet 5.5 score topic F1 1.00 and Haiku 5.5 0.98, all with every date and weight
   right; details and caveats in docs/EVAL.md. The default model stays `claude-opus-5-5`
   because this set cannot separate the models; revisit when real syllabi are in the set
-  (Sonnet costs 0.4 times as much here, Haiku 0.03 times). Owner's budget: $3.00, spend
+  (Sonnet costs 0.4 times as much here, Haiku 0.03 times). On the one real syllabus Opus
+  and Haiku reach 1.00 and Sonnet 0.78 (finer units). Owner's budget: $3.00, spend
   tracked in docs/EVAL.md.
 - **Test gate**: the Stop hook exits 0 immediately when `stop_hook_active` is true (no
   loops), caps the run at 110 s, and skips (exit 0, with a warning) when pytest is not

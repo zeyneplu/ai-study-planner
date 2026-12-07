@@ -46,17 +46,24 @@ col_parse, col_demo = st.columns(2)
 with col_parse:
     if settings.use_mock:
         st.caption("Turning your files into a course needs ANTHROPIC_API_KEY.")
-    elif st.button("Parse syllabus", key="parse", disabled=not docs, type="primary"):
-        with st.spinner("Reading the syllabus..."):
-            try:
-                llm = app_logic.make_llm(settings)
-                text = app_logic.combine_documents(docs)
-                st.session_state.course = parse_syllabus(text, llm)
-                st.session_state.course_source = "files"
-                st.session_state.course_text = text
-                st.session_state.pop("quiz", None)
-            except (SyllabusParseError, LLMError, ValueError) as exc:
-                st.error(f"Could not read a course from your files: {exc}")
+        reference = None
+    else:
+        reference = st.text_input(
+            "Textbook you use (optional)", key="reference",
+            placeholder="e.g. Artificial Intelligence: A Modern Approach, 3rd edition",
+            help="The model suggests matching chapters per topic from its memory of the book. Check them against your copy.",
+        )
+        if st.button("Parse syllabus", key="parse", disabled=not docs, type="primary"):
+            with st.spinner("Reading the syllabus..."):
+                try:
+                    llm = app_logic.make_llm(settings)
+                    text = app_logic.combine_documents(docs)
+                    st.session_state.course = parse_syllabus(text, llm, reference=reference)
+                    st.session_state.course_source = "files"
+                    st.session_state.course_text = text
+                    st.session_state.pop("quiz", None)
+                except (SyllabusParseError, LLMError, ValueError) as exc:
+                    st.error(f"Could not read a course from your files: {exc}")
 with col_demo:
     if st.button("Use the built-in demo course", key="demo"):
         st.session_state.course = demo_course()
@@ -90,7 +97,12 @@ st.subheader(course.title)
 left, right = st.columns(2)
 with left:
     st.markdown("**Topics** (weight = relative study time)")
-    st.dataframe([{"Topic": t.name, "Weight": t.weight} for t in course.topics], hide_index=True)
+    topic_rows = [{"Topic": t.name, "Weight": t.weight} for t in course.topics]
+    if any(t.readings for t in course.topics):
+        for row, t in zip(topic_rows, course.topics):
+            row["Readings"] = "; ".join(t.readings)
+        st.caption("Readings are the model's suggestions from memory of the textbook; check them against your copy.")
+    st.dataframe(topic_rows, hide_index=True)
 with right:
     st.markdown("**Dated assessments**")
     st.dataframe(

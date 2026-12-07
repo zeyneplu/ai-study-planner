@@ -123,3 +123,34 @@ def test_unknown_assessment_kind_is_rejected():
     bad[0]["kind"] = "party"
     with pytest.raises(ValidationError):
         _course(assessments=bad)
+
+
+# --- reference textbook and readings ----------------------------------------------
+
+BOOK = "Artificial Intelligence: A Modern Approach, 3rd edition"
+
+
+def test_topics_can_carry_readings_and_default_to_none():
+    c = _course(topics=[{"name": "Graphs", "readings": ["Ch. 3.1-3.4"]}, {"name": "Heaps"}], assessments=[])
+    assert c.topics[0].readings == ["Ch. 3.1-3.4"] and c.topics[1].readings == []
+
+
+def test_reference_textbook_is_named_in_the_prompt_with_a_request_for_readings():
+    llm = MockLLM([json.dumps(GOOD)])
+    parse_syllabus(SYLLABUS, llm, reference=BOOK)
+    prompt = llm.calls[0]["prompt"]
+    assert BOOK in prompt and "readings" in prompt
+
+
+def test_without_a_reference_the_model_is_told_to_leave_readings_empty():
+    llm = MockLLM([json.dumps(GOOD)])
+    parse_syllabus(SYLLABUS, llm)
+    assert BOOK not in llm.calls[0]["prompt"]
+    assert "readings" in llm.calls[0]["prompt"] and "empty" in llm.calls[0]["prompt"]
+
+
+def test_blank_reference_counts_as_no_reference():
+    a, b = MockLLM([json.dumps(GOOD)]), MockLLM([json.dumps(GOOD)])
+    parse_syllabus(SYLLABUS, a, reference="   ")
+    parse_syllabus(SYLLABUS, b)
+    assert a.calls[0]["prompt"] == b.calls[0]["prompt"]

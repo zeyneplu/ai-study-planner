@@ -11,10 +11,10 @@ difficulty rules are plain, tested Python.
   hand-written demo questions.** It still reads and shows your uploaded files, but it
   cannot turn them into a course, and it says so on the page ("Mock mode").
 - **The live AI path has had a first, small test, not a thorough one.** On six
-  synthetic syllabi, Claude Opus 5.5 found every topic and every assessment date (topic
-  F1 1.00), and a first live quiz-generation run produced valid questions. The set is
-  too easy to rank models and contains no real syllabi yet; see
-  [docs/EVAL.md](docs/EVAL.md).
+  synthetic syllabi and one real one, Claude Opus 5.5 found every topic and every
+  assessment date (topic F1 1.00), and a first live quiz-generation run produced valid
+  questions. Seven syllabi, single runs: see [docs/EVAL.md](docs/EVAL.md) for the
+  numbers and their limits.
 - **Difficulty calibration is unmeasured.** Nobody has checked on a proper sample
   whether the model's "level 4" questions are harder than its "level 2" ones. The live
   path has not been exercised through the web page, only through the library.
@@ -35,7 +35,8 @@ this is built yet; everything below describes the current version.
    need a text layer; scanned PDFs are not supported). The extracted text is shown.
 2. **Build a course.** With an API key, Claude extracts the course title, weighted
    topics, and dated assessments with the topics they cover. The reply is validated
-   (pydantic) and retried once if invalid. Without a key, a built-in demo course
+   (pydantic) and retried once if invalid. You can name the textbook and edition you
+   use; the model then suggests chapters per topic, labelled as suggestions to check. Without a key, a built-in demo course
    (CS 201, Data Structures and Algorithms) can be loaded instead, labelled as the demo.
 3. **Plan study time.** Enter a start date, hours per weekday and session length. The
    planner splits sessions between topics by weight, gives the time before each
@@ -97,7 +98,7 @@ pytest                    # the test suite (offline; no key needed)
 | `app_logic`, `app.py` | Streamlit page and the helpers behind it |
 
 Tests cover every module except the small status command (`python -m study_planner`),
-plus the page itself (Streamlit's `AppTest`), all offline: 177 tests at the time of
+plus the page itself (Streamlit's `AppTest`), all offline: 183 tests at the time of
 writing. GitHub Actions runs them on pushes to `main` and
 `build` and on pull requests, on Python 3.11 and 3.13, with a read-only token and no
 secrets.

@@ -1,0 +1,198 @@
+{
+  "date": "2026-12-07T00:32:09+00:00",
+  "model": "claude-haiku-5-5",
+  "prompt_version": "syllabus-v3",
+  "items": [
+    {
+      "id": "ai-table",
+      "topics": {
+        "matched": 8,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "missed": [],
+        "extra": []
+      },
+      "assessments": {
+        "dates_matched": 7,
+        "date_precision": 1.0,
+        "date_recall": 1.0,
+        "mean_weight_error": 0.0
+      },
+      "predicted_topics": [
+        "Intelligent agents",
+        "Uninformed and informed search (BFS, DFS, A*)",
+        "Adversarial search and games",
+        "Constraint satisfaction problems",
+        "Propositional and first-order logic",
+        "Probabilistic reasoning and Bayesian networks",
+        "Markov decision processes and reinforcement learning",
+        "Introduction to machine learning"
+      ],
+      "seconds": 6.122144569000056,
+      "calls": 1,
+      "cost_usd": 0.0010365
+    },
+    {
+      "id": "bio-pdf",
+      "topics": {
+        "matched": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "missed": [],
+        "extra": []
+      },
+      "assessments": {
+        "dates_matched": 5,
+        "date_precision": 1.0,
+        "date_recall": 1.0,
+        "mean_weight_error": 0.0
+      },
+      "predicted_topics": [
+        "The chemistry of life",
+        "Cell structure and membranes",
+        "Energy and metabolism",
+        "Cell division",
+        "Mendelian genetics and inheritance",
+        "DNA structure, replication and gene expression",
+        "Biotechnology"
+      ],
+      "seconds": 3.7316835139999966,
+      "calls": 1,
+      "cost_usd": 0.0006654
+    },
+    {
+      "id": "econ-short",
+      "topics": {
+        "matched": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "missed": [],
+        "extra": []
+      },
+      "assessments": {
+        "dates_matched": 5,
+        "date_precision": 1.0,
+        "date_recall": 1.0,
+        "mean_weight_error": 0.0
+      },
+      "predicted_topics": [
+        "Scarcity, opportunity cost and trade",
+        "Supply and demand",
+        "Elasticity",
+        "Consumer and producer surplus; taxes",
+        "Costs of production and perfect competition",
+        "Monopoly and oligopoly",
+        "Externalities and public goods"
+      ],
+      "seconds": 4.971745086000055,
+      "calls": 1,
+      "cost_usd": 0.000735
+    },
+    {
+      "id": "hist-essays",
+      "topics": {
+        "matched": 8,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "missed": [],
+        "extra": []
+      },
+      "assessments": {
+        "dates_matched": 4,
+        "date_precision": 1.0,
+        "date_recall": 1.0,
+        "mean_weight_error": 0.0
+      },
+      "predicted_topics": [
+        "The world before 1914 and the origins of the First World War",
+        "The First World War and the peace settlements",
+        "The Russian Revolution and the Soviet state",
+        "Fascism and National Socialism",
+        "The Second World War and the Holocaust",
+        "The Cold War in Europe",
+        "Decolonisation",
+        "European integration and 1989"
+      ],
+      "seconds": 4.020900642000015,
+      "calls": 1,
+      "cost_usd": 0.000655
+    },
+    {
+      "id": "os-weeks",
+      "topics": {
+        "matched": 9,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "missed": [],
+        "extra": []
+      },
+      "assessments": {
+        "dates_matched": 4,
+        "date_precision": 1.0,
+        "date_recall": 1.0,
+        "mean_weight_error": 0.0
+      },
+      "predicted_topics": [
+        "OS structure and system calls",
+        "Processes and threads",
+        "CPU scheduling",
+        "Synchronization: locks, semaphores, monitors",
+        "Deadlocks",
+        "Memory management and virtual memory",
+        "File systems",
+        "I/O and storage devices",
+        "Protection and security"
+      ],
+      "seconds": 4.378282132000095,
+      "calls": 1,
+      "cost_usd": 0.0007074
+    },
+    {
+      "id": "stats-prose",
+      "topics": {
+        "matched": 7,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "missed": [],
+        "extra": []
+      },
+      "assessments": {
+        "dates_matched": 4,
+        "date_precision": 1.0,
+        "date_recall": 1.0,
+        "mean_weight_error": 0.0
+      },
+      "predicted_topics": [
+        "Descriptive statistics",
+        "Probability",
+        "Random variables and the normal distribution",
+        "Sampling distributions and the central limit theorem",
+        "Confidence intervals",
+        "Hypothesis testing for means and proportions",
+        "Simple linear regression"
+      ],
+      "seconds": 4.4070846739998615,
+      "calls": 1,
+      "cost_usd": 0.0006953
+    }
+  ],
+  "skipped_for_budget": [],
+  "summary": {
+    "items": 6,
+    "failed": 0,
+    "topic_precision": 1.0,
+    "topic_recall": 1.0,
+    "topic_f1": 1.0,
+    "date_precision": 1.0,
+    "date_recall": 1.0,
+    "mean_weight_error": 0.0,
+    "mean_seconds": 4.605306769500014,
+    "cost_usd": 0.0044946
+  }
+}
